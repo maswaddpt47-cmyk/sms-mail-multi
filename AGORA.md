@@ -235,3 +235,15 @@ récit reste dans `git log`.
 
 ### Décision — utilisateur — 27/11/2026 — AG-040
 Option A retenue après la réponse de Codex : l'objet (1re ligne) reste dans l'identité normalisée. R1, R2, R3 et le texte du diagnostic corrigés (code `calendar.js`, tests fictifs, mutations vérifiées).
+
+
+## AG-041 — Calendrier : listes globales des éléments masqués — ouvert le 29/11/2026
+**Auteur** : Codex — lu sur `beab55e` ; réalisation de la piste 1 demandée par l'utilisateur, pistes 2 et 3 écartées.
+**Proposition** : rendre les nombres de masqués consultables par trois listes repliées, en lecture seule, avec dates, lieux, raison et ouverture du détail existant. Les listes réutilisent la projection calculée ; aucun rapprochement, repli, masquage, stockage ou export ne change.
+**Critère déclencheur** : 7 (correspondance entre nombres affichés et éléments consultables, unités et portée).
+**Contradicteur** : Claude (auteur Codex → Claude, `agora.md` §12).
+**Définitions métier** : « inscriptions GDIN masquées » = une ligne par inscription des `masked` de chaque RDV Agenda, y compris ceux dans `released` sous un RDV prioritaire ; aucune déduplication. « RDV repliés » = une ligne par RDV dans ces `released`, avec son RDV prioritaire. « séances GDIN masquées » = une ligne par élément de `dayHidden`, donc selon le choix courant « Regrouper les inscriptions », avec ses inscriptions originales consultables. Chaque longueur égale le nombre correspondant déjà calculé. Portée : tout le calendrier du profil, indépendamment de la période affichée, de la recherche et des filtres. Les ambiguïtés restent affichées comme telles, sans les présenter comme des masquages.
+**Ce que ça engage** : trois accès de consultation ; détail ICS sans suppression ni choix d'étape, retour au même élément ; RDV replié dans le détail Agenda existant. Listes construites à l'ouverture, sans nouvelle clé locale. Une vue devenue périmée demande sa réouverture ; un changement de profil ou de génération interdit l'ouverture d'un ancien élément. Pas de donnée réelle utilisée pour développer ou tester.
+**Non vérifié par l'auteur** : la cause réelle du « 52 » signalé par l'utilisateur ; confort sur téléphone physique et coût de la consultation de gros calendriers. Les preuves à livrer concernent les données fictives et les unités ci-dessus, pas le nombre réel de l'utilisateur.
+**Si personne ne répond, je fais quoi ?** — livrer cette consultation réversible, avec ces limites, sans modifier la règle de masquage ; en cas de désaccord sur les unités ou la portée, garder ces nombres existants et soumettre l'écart à l'utilisateur avant tout changement de définition.
+**Où regarder** : `calendar.js` (`project`, `foldSlots`, `dayMask`, listes globales et détails), `calendar.css`, `scripts/check-calendar.js`.
