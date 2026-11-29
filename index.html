@@ -926,6 +926,18 @@
 .ui-rdv-dialog :is(button,input,select,textarea,a):focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px;}
 @media(max-width:600px){.ui-rdv-overlay{align-items:flex-end!important;padding:0!important;}.ui-rdv-dialog{max-width:none!important;max-height:calc(100dvh - 16px)!important;border-radius:19px 19px 0 0!important;border-bottom:0;}.ui-rdv-heading{padding:17px 17px 14px;}.ui-rdv-body{padding:16px 17px;gap:14px;}.ui-rdv-identity h3{font-size:20px;}.ui-rdv-footer{padding:12px 17px max(13px,env(safe-area-inset-bottom));}.ui-rdv-heading h2{font-size:14px;}.ui-rdv-hour{font-size:14px;}}
 
+.ui-recovery-preferences{border:1px solid var(--c-border);border-radius:12px;background:var(--c-card);color:var(--c-text);min-width:0;overflow-wrap:anywhere;}
+.ui-recovery-preferences>summary{cursor:pointer;min-height:44px;box-sizing:border-box;padding:12px 14px;font-size:13px;font-weight:700;line-height:1.6;}
+.ui-recovery-preferences>summary:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px;}
+.ui-recovery-content{padding:0 14px 12px;font-size:12px;line-height:1.7;}
+.ui-recovery-content>p{margin:0 0 12px;}
+.ui-recovery-values{margin:0 0 12px;}
+.ui-recovery-values>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:6px 14px;padding:10px 0;border-top:1px solid var(--c-border);}
+.ui-recovery-values dt{font-weight:700;}
+.ui-recovery-values dd{margin:0;min-width:0;}
+.ui-recovery-values ul{margin:0;padding-left:18px;}
+.ui-recovery-help{display:block;color:var(--c-dim);font-size:11px;line-height:1.7;margin-top:4px;}
+@media(max-width:520px){.ui-recovery-values>div{grid-template-columns:minmax(0,1fr);gap:3px;}}
 </style>
 </head>
 <body>
@@ -1463,6 +1475,33 @@ function ghTerminerSauvegarde(pid,numero,erreur){
   /* Deux envois peuvent se chevaucher : une ancienne réponse ne remplace pas le résultat d'un essai plus récent. */
   if(numero>=e.finSequence){e.finSequence=numero;e.erreur=erreur||'';}
   ghActualiserSauvegarde(pid);
+}
+/* Fiche de reprise : préférences actuellement affichées, communes aux profils de ce navigateur.
+   Lecture seule : ni accès au jeton, ni écriture, ni changement de l'export/import. */
+function blocPreferencesReprise(){
+  var bloc=el('details',{id:'recovery-preferences',class:'ui-recovery-preferences'});
+  bloc.appendChild(el('summary',{},'À retrouver sur un autre appareil'));
+  var contenu=el('div',{class:'ui-recovery-content'}),liste=el('dl',{class:'ui-recovery-values'});
+  contenu.appendChild(el('p',{},'Réglages communs à tous les profils de ce navigateur. Ils ne sont pas repris par la sauvegarde JSON ou GitHub. Notez les valeurs actuelles ci-dessous avant un changement d’appareil, puis vérifiez-les après restauration.'));
+  function ligne(libelle,valeur,aide){
+    var groupe=el('div'),dd=el('dd',{},valeur);groupe.appendChild(el('dt',{},libelle));
+    if(aide)dd.appendChild(el('small',{class:'ui-recovery-help'},aide));groupe.appendChild(dd);liste.appendChild(groupe);
+  }
+  var shell=document.querySelector('.workspace-shell');
+  ligne('Thème',document.documentElement.getAttribute('data-theme')==='dark'?'Sombre':'Clair','Bouton soleil/lune en haut de l’application.');
+  ligne('Menu latéral sur ordinateur',shell?(shell.classList.contains('sidebar-collapsed')?'Replié':'Déplié'):'À vérifier','Bouton Replier/Déplier le menu.');
+  ligne('Lien « Ajouter au calendrier »',S.calendarType==='google'?'Google Calendar':S.calendarType==='outlook'?'Outlook':S.calendarType==='both'?'Google Calendar + Outlook':'Type non reconnu','Configuration → Général → Lien calendrier.');
+  ligne('Relance d’un RDV en attente',String(S.relanceDelai||3)+' jours civils','Configuration → Général → Relance automatique → Délai (jours).');
+  ligne('Alerte « Libérer ? » après relance',String(relanceReponseH())+' heures','Configuration → Général → Alerte « Libérer ? ».');
+  function noms(elements,nom,vide){
+    if(!Array.isArray(elements))return 'Liste à vérifier';if(!elements.length)return vide;
+    return el('ul',{},elements.map(function(x){return el('li',{},nom(x));}));
+  }
+  ligne('Démarches favorites',noms(S.favDemarches,function(id){var d=S.demarches.find(function(x){return x.id===id;});return d?d.nom:'Démarche introuvable (identifiant : '+String(id)+')';},'Aucune'),'Configuration → Démarches → étoiles ☆/⭐.');
+  ligne('Modèles masqués',noms(S.hiddenBuiltinKeys,function(k){return Object.prototype.hasOwnProperty.call(LABELS,k)?LABELS[k]:'Modèle non reconnu ('+String(k)+')';},'Aucun'),'Pour mémoire : sur un navigateur vierge, ces modèles redeviennent visibles.');
+  contenu.appendChild(liste);
+  contenu.appendChild(el('p',{class:'ui-recovery-help'},'Jeton GitHub : retrouvez-le séparément dans votre gestionnaire de mots de passe, puis renseignez-le dans Configuration → Général. Vérifiez aussi votre accès au dépôt privé de sauvegarde depuis l’appareil de secours.'));
+  bloc.appendChild(contenu);return bloc;
 }
 function ghBlocSauvegarde(pid){
   var pf=getProfile(pid),zone=el('section',{id:'gh-backup-status','data-profile':pid,style:'padding:12px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-subtle-bg);color:var(--c-dim);font-size:12px;line-height:1.5;overflow-wrap:anywhere;'});
@@ -8316,6 +8355,7 @@ function renderModal(){
     box.classList.add('ui-data-dialog');box.style.overflowY='auto';box.style.overscrollBehavior='contain';box.setAttribute('role','dialog');box.setAttribute('aria-label','Gestion des données');
     box.appendChild(header('💾 Gestion des données'));
     box.appendChild(ligneVersion());
+    box.appendChild(blocPreferencesReprise());
     function dataBtn(label,bg,color,border,cb){return el('button',{class:'gx-press',style:"cursor:pointer;width:100%;font-family:inherit;border:"+(border||'none')+";background:"+bg+";color:"+color+";font-weight:700;font-size:13px;padding:11px 14px;border-radius:11px;text-align:left;",onClick:cb},label);}
     /* GitHub */
     box.appendChild(el('div',{style:"font-size:11px;font-weight:700;color:var(--c-muted);letter-spacing:.04em;"},'GITHUB'));

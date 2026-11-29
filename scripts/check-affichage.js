@@ -11,6 +11,7 @@ function el(tag,attrs,children){
   const node={tag,attrs:attrs||{},children:[],text:'',dataset:{},addEventListener(){},appendChild(c){this.children.push(c);return c;}};
   if(typeof children==='string'||typeof children==='number')node.text=String(children);
   else if(Array.isArray(children))children.forEach(c=>node.appendChild(c));
+  else if(children)node.appendChild(children);
   return node;
 }
 const ctx=vm.createContext({Date,el,isAPointer:()=>false,openStatList(){},attachPermanenceTip(){}});
@@ -148,4 +149,33 @@ nombres.forEach((n,i)=>assert.equal(n.textContent,valeurs[i],'avant impression :
 assert(!carte.classList.set.has('ui-anim-pre'));
 
 assert.equal(JSON.stringify(history),before,'lecture seule');
+/* Fiche de reprise : vrai panneau, valeurs locales fictives, texte sûr et consultation seule. */
+{
+  let theme='dark',replie=true,interdits=0;
+  const interdit=()=>{interdits++;throw Error('Le panneau ne doit ni lire un secret ni écrire ni appeler le réseau');};
+  const S={calendarType:'both',relanceDelai:11,relanceReponseH:17,favDemarches:[701,999],demarches:[{id:701,nom:'Favori <img src=x onerror=alert(1)>'}],hiddenBuiltinKeys:['sms_confirmation','inconnu']};
+  const c=vm.createContext({el,S,LABELS:{sms_confirmation:'Confirmation fictive'},ghToken:interdit,fetch:interdit,
+    localStorage:{getItem:interdit,setItem:interdit,removeItem:interdit},document:{documentElement:{getAttribute:()=>theme},querySelector:()=>({classList:{contains:()=>replie}})}});
+  vm.runInContext(section('var RELANCE_REPONSE_H=3;','/* Instant de la relance')+section('function blocPreferencesReprise(','\nfunction '),c);
+  const tous=n=>[n].concat(...n.children.map(tous)),texte=n=>n.text+n.children.map(texte).join(' ');
+  const valeur=n=>n.tag==='small'?'':n.text+n.children.map(valeur).filter(Boolean).join(' ');
+  function lignes(panneau){const ns=tous(panneau),dt=ns.filter(n=>n.tag==='dt'),dd=ns.filter(n=>n.tag==='dd');assert.equal(dt.length,7,'sept réglages réellement rendus');assert.equal(dd.length,7);return Object.fromEntries(dt.map((n,i)=>[texte(n),valeur(dd[i])]));}
+  const avant=JSON.stringify(S),panneau=c.blocPreferencesReprise(),r=lignes(panneau);
+  assert.equal(panneau.tag,'details');assert.equal(panneau.attrs.id,'recovery-preferences');assert(!panneau.attrs.open&&!panneau.open,'fiche repliée au départ');
+  assert(tous(panneau).some(n=>n.tag==='summary'&&texte(n)==='À retrouver sur un autre appareil'),'chemin utilisateur atteint');
+  assert.match(r['Thème'],/sombre|nuit/i);assert.match(r['Menu latéral sur ordinateur'],/replié/i);
+  assert.equal(r['Lien « Ajouter au calendrier »'],'Google Calendar + Outlook');
+  assert.equal(r['Relance d’un RDV en attente'],'11 jours civils');assert.equal(r['Alerte « Libérer ? » après relance'],'17 heures');
+  assert(r['Démarches favorites'].includes('Favori <img src=x onerror=alert(1)>'),'libellé du favori réel, pas son seul identifiant');
+  assert(r['Démarches favorites'].includes('Démarche introuvable (identifiant : 999)'),'favori inconnu signalé');
+  assert(r['Modèles masqués'].includes('Confirmation fictive'));assert(r['Modèles masqués'].includes('Modèle non reconnu (inconnu)'));
+  assert(tous(panneau).every(n=>n.tag!=='img'&&!Object.prototype.hasOwnProperty.call(n.attrs,'html')),'valeurs locales rendues comme texte');
+  assert.match(texte(panneau),/navigateur/i);assert.match(texte(panneau),/commun/i,'les réglages ne sont pas présentés comme propres au seul profil actif');
+  assert.match(texte(panneau),/jeton/i,'accès au jeton rappelé sans le consulter');assert.equal(interdits,0);assert.equal(JSON.stringify(S),avant,'rendu sans modifier les réglages');
+  assert.match(html,/box\.appendChild\(blocPreferencesReprise\(\)\)/,'fiche raccordée à Gestion des données');
+  theme='';replie=false;Object.assign(S,{calendarType:'google',relanceDelai:undefined,relanceReponseH:undefined,favDemarches:[],hiddenBuiltinKeys:[]});
+  const vide=lignes(c.blocPreferencesReprise());assert.equal(vide['Lien « Ajouter au calendrier »'],'Google Calendar');
+  assert.equal(vide['Relance d’un RDV en attente'],'3 jours civils');assert.equal(vide['Alerte « Libérer ? » après relance'],'3 heures');
+  assert.equal(vide['Démarches favorites'],'Aucune');assert.equal(vide['Modèles masqués'],'Aucun');assert.equal(interdits,0);
+}
 console.log('Valeurs affichées : tuiles Statistiques, tuiles et total du bilan, suivi des relances, valeur finale des compteurs OK.');
