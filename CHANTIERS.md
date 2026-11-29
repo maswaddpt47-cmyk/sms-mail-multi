@@ -1,6 +1,6 @@
 # CHANTIERS — sms-mail-multi
 
-État au **29/11/2026 à 17:17** (Paris), base lue `main` = `beab55e`. **Blocs AGORA ouverts : AG-040 et AG-041** (livré, réponse Codex reçue et écarts corrigés dans `8b9cfa1` ; essai utilisateur après ces corrections non consigné). AG-036 à AG-039 tranchés le 27/11. **Continuité** : retest réussi sur `b3f141a` consigné par Claude le 28/11, avec réserves ; personnalisation des modèles intégrés non reprise à l'import, limite acceptée sans correction (voir le dernier bloc). **Décision du 29/11** : piste 1 retenue (listes des éléments masqués, AG-041 en cours) ; pistes 2 et 3 écartées. **Un point grave hors code à suivre** : d'anciennes sauvegardes d'usagers restent publiques via les références de PR ; ticket GitHub Support envoyé, réponse à attendre. Invariants dans `INVARIANTS.md`.
+État au **29/11/2026 à 17:39** (Paris), base lue `main` = `98a9b2a`. **Bloc AGORA ouvert : AG-040** (livré, réponse Codex reçue et écarts corrigés dans `8b9cfa1` ; essai utilisateur après ces corrections non consigné). **AG-041 abandonné** après rectification explicite de la demande : piste 2 retenue (fiche des réglages de reprise), pistes 1 et 3 écartées ; changements locaux du Calendrier retirés, jamais publiés. **Continuité** : retest réussi sur `b3f141a` consigné par Claude le 28/11 avec réserves ; personnalisation des modèles intégrés non reprise à l’import, limite acceptée sans correction. **Point grave hors code à suivre** : anciennes sauvegardes publiques via des références de PR, ticket GitHub Support envoyé, réponse à attendre. Invariants dans `INVARIANTS.md`.
 
 ## Chantiers ouverts
 
@@ -42,7 +42,7 @@ Règle 22 de MD-LIB ; ne pas reproposer une piste écartée sans fait nouveau.
 
 **Décision du 29/11/2026**
 
-- **Piste 1 — consulter les éléments masqués du Calendrier : retenue, en cours.** Demande : « Fait la 1 et écarte les 2 autres ». Listes globales des inscriptions rapprochées, RDV repliés et séances masquées, avec une ligne par unité comptée, hors période et filtres ; détail en lecture seule. Bloc **AG-041** ouvert avant le code (critère 7), contradicteur Claude. Aucun changement des règles de projection ni du stockage. La cause réelle du « 52 » reste non établie.
+- **Piste 2 — fiche des réglages à retrouver après une reprise : retenue, en cours.** Rectification confirmée de l'utilisateur le 29/11 : « réalise la piste 2 et écarte les 2 autres ». Dans Gestion des données, volet en lecture seule : thème, type de lien calendrier, délais existants, favoris, modèles masqués et menu latéral ; tous communs aux profils de ce navigateur, hors sauvegarde. Rappel statique du jeton à retrouver dans le gestionnaire de mots de passe, sans le lire ni l'afficher. Aucun nouveau format, stockage, calcul métier ou appel réseau : présentation de préférences existantes, pas de nouveau bloc AGORA. Les modèles intégrés personnalisés restent hors du correctif, conformément à la réserve acceptée.
 
 **En attente**
 - **Comptage demandes → RDV par CMS** (16/11, suite d'AG-033) : orientations devenues RDV dans « Activité par CMS » ; critère 7, bloc avant le code ; fiches antérieures au 16/11 sans lien ; réimport Excel = nouvelles orientations (Codex), aucun taux certifiable sur ce seul champ.
@@ -50,7 +50,7 @@ Règle 22 de MD-LIB ; ne pas reproposer une piste écartée sans fait nouveau.
 - **Second lot Activité par CMS** (démarches, doublons d'orientations signalés sans fusion) ; **créneaux libérés puis réattribués** (vérifier d'abord que les événements sont conservés) ; **rappels, relances et lapins** (exploratoire, associations seulement) ; **parcours individuels** reportés, sans identifiant de personne.
 
 **Écartées** (date — piste — raison)
-- 29/11/2026 — fiche des réglages à retrouver après une reprise (piste 2) ; bouton « Prochain événement » du Calendrier (piste 3) — décision explicite de l'utilisateur : « écarte les 2 autres ». Ne pas reproposer sans fait nouveau.
+- 29/11/2026 — consulter les éléments masqués du Calendrier (piste 1, AG-041 abandonné) ; bouton « Prochain événement » du Calendrier (piste 3) — rectification explicite confirmée de l'utilisateur : réaliser la piste 2 et écarter les deux autres. Ne pas reproposer sans fait nouveau.
 - 27/11/2026 — tolérer une faute de frappe dans le prénom GDIN pour rapprocher de l'Agenda — « très rare », règle stricte conservée (la raison s'affiche) ; à ne pas reproposer sans fautes fréquentes.
 - 24/11/2026 — retirer une période du Calendrier avant réimport ; reporter téléphone et adresse du Calendrier ou d'un import ICS de l'Agenda dans les fiches — « laisse tomber » : réimport propre depuis AG-035. Limite de l'import ICS de l'Agenda (Données → Importer ICS) : reconnaissance par date + heure + lieu, un inscrit par créneau.
 - 31/10 — domaine dédié pour le `localStorage` du jeton GitHub — « oublie ».

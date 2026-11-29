@@ -247,3 +247,7 @@ Option A retenue après la réponse de Codex : l'objet (1re ligne) reste dans l'
 **Non vérifié par l'auteur** : la cause réelle du « 52 » signalé par l'utilisateur ; confort sur téléphone physique et coût de la consultation de gros calendriers. Les preuves à livrer concernent les données fictives et les unités ci-dessus, pas le nombre réel de l'utilisateur.
 **Si personne ne répond, je fais quoi ?** — livrer cette consultation réversible, avec ces limites, sans modifier la règle de masquage ; en cas de désaccord sur les unités ou la portée, garder ces nombres existants et soumettre l'écart à l'utilisateur avant tout changement de définition.
 **Où regarder** : `calendar.js` (`project`, `foldSlots`, `dayMask`, listes globales et détails), `calendar.css`, `scripts/check-calendar.js`.
+
+
+### Abandon — utilisateur — 29/11/2026 — AG-041
+Demande initiale corrigée puis confirmée : « Oui realise la piste 2 et écarte les 2 autres, je me suis trompé ». La consultation des éléments masqués (piste 1) est écartée, avec la piste 3 « Prochain événement » ; la fiche des réglages de reprise (piste 2) est retenue. L'implémentation locale du Calendrier et ses tests inachevés ont été retirés sans publication. Aucun changement de calcul, de nombre ni de stockage livré au titre d'AG-041 ; aucune contradiction à réaliser pour ce bloc abandonné.
