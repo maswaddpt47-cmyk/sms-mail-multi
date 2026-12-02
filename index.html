@@ -1740,7 +1740,7 @@ function renderToast(){
   var root=document.getElementById('toast-root');clear(root);
   if(!S.toast)return;
   var colors={ok:'oklch(0.55 0.13 158)',err:'oklch(0.55 0.18 25)',warn:'oklch(0.62 0.14 60)'};
-  root.appendChild(el('div',{class:'gx-toast',style:'position:fixed;bottom:30px;left:50%;z-index:200;transform:translateX(-50%);padding:12px 24px;border-radius:13px;font-size:13.5px;font-weight:700;color:#fff;background:'+(colors[S.toast.type]||colors.ok)+';box-shadow:0 12px 36px oklch(0.2 0.03 264 / .35);animation:toastIn .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;'},S.toast.msg));
+  root.appendChild(el('div',{class:'gx-toast',style:'position:fixed;bottom:30px;left:50%;z-index:800;transform:translateX(-50%);padding:12px 24px;border-radius:13px;font-size:13.5px;font-weight:700;color:#fff;background:'+(colors[S.toast.type]||colors.ok)+';box-shadow:0 12px 36px oklch(0.2 0.03 264 / .35);animation:toastIn .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;'},S.toast.msg));
 }
 
 /* ============================== TEMPLATE FILL ============================== */
