@@ -1904,6 +1904,7 @@ function handleGenerate(){
   /* 01/11/2026 (signalé par l'utilisateur) : un créneau déjà pris n'est plus enregistré sur un simple toast ; confirmation
      explicite nommant l'occupant, rien d'enregistré si elle est refusée. */
   if(!confirmerCreneau(S.date,S.heure,S.commune))return;
+  if(!confirmerPersonne(S.nom,S.prenom,S.date,S.heure,S.commune))return;   /* option M du 02/12/2026 */
   var r=compute();var body=r.body,subject=r.subject,dem=r.dem;
   S.generatedBody=body;S.generatedSubject=subject;
   var itemGen={channel:S.channel,msgType:S.msgType,body:body,subject:subject,civilite:S.civilite,prenom:S.prenom,nom:S.nom,telephone:S.telephone,demarche:dem?dem.nom:"",selectedDemarche:S.selectedDemarche,demarcheAutre:S.demarcheAutre,commune:S.commune,selectedCMS:S.selectedCMS,date:S.date,heure:S.heure,dateDemande:S.dateDemande||"",dateReception:S.dateReception||"",ts:tsParis()};
@@ -2444,6 +2445,24 @@ function occupantCreneau(date,heure,commune){
 /* Double réservation (signalée le 01/11/2026 : heure choisie AVANT le CMS → aucun contrôle, puis simple toast à la génération,
    le RDV existant masqué dans l'Agenda). Averti, pas bloqué (règle du 02/10 : chevauchement parfois volontaire), mais par une
    confirmation explicite ; une double réservation acceptée n'est pas redemandée pour le même créneau. Vrai = on peut continuer. */
+/* 02/12/2026 (option M, demande de l'utilisateur) : une même personne ne reçoit pas deux dates sans le savoir. Cherche une AUTRE fiche active
+   (créneau non libéré, aujourd'hui ou à venir) de la même personne (nom + prénom, comme usagerKey) ; la fiche qu'on régénère (même créneau) est exclue.
+   Avertissement seulement, jamais un blocage ; homonymes possibles, fiches de ce profil et de cet appareil uniquement. */
+function autreRdvActifPersonne(nom,prenom,date,heure,commune){
+  var u=usagerKey({nom:nom,prenom:prenom});if(!u)return null;var today=jourParis();
+  return S.history.find(function(h){
+    if(!h||!h.date||h.date<today||h.msgType==='indispo'||estLibere(h.statut)||usagerKey(h)!==u)return false;
+    return !(h.date===date&&h.heure===heure&&cmsKey(h.commune)===cmsKey(commune));
+  })||null;
+}
+function confirmerPersonne(nom,prenom,date,heure,commune){
+  var o=autreRdvActifPersonne(nom,prenom,date,heure,commune);if(!o)return true;
+  var cle=usagerKey({nom:nom,prenom:prenom})+'|'+date+'|'+heure+'|'+cmsKey(commune);if(S._personneAcceptee===cle)return true;
+  var f=function(d){return d?d.slice(8,10)+'/'+d.slice(5,7):'?';};
+  var ok=confirm('⚠️ Cette personne a déjà un rendez-vous actif le '+f(o.date)+(o.heure?' à '+o.heure:'')+(o.commune?' ('+o.commune+')':'')+(o.demarche?' pour « '+o.demarche+' »':'')+'.\n\nProposer quand même ce nouveau rendez-vous ? (Pour n\'en garder qu\'un, libérez l\'autre créneau.)');
+  if(ok)S._personneAcceptee=cle;
+  return ok;
+}
 function confirmerCreneau(date,heure,commune){
   if(!date||!heure||!commune||!hasConflict(date,heure,commune))return true;
   var cle=date+'|'+heure+'|'+cmsKey(commune);if(S._creneauAccepte===cle)return true;
