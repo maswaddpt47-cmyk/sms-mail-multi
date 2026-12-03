@@ -1145,6 +1145,21 @@ async function restaurer(contenu,fonction,options){
    // compteur de fiches : pauses automatiques non comptées
    {const e=prep(JSON.stringify({history:[rdv('a','2026-10-01','09:30','A','A'),{msgType:'indispo',date:'2026-10-01',heure:'12:30',nom:'Pause déjeuner'}]}));e.S.history.push({msgType:'indispo',date:'2026-09-01',heure:'12:30',nom:'Pause'});e.ctx.demanderImport();
     const l=e.S.importEnAttente.resume.lignes[0];assert.equal(l.actuel,1,'pause actuelle non comptée');assert.equal(l.fichier,1,'pause du fichier non comptée');}}
+  /* ── 03/12/2026, défaut démontré par Codex (option M) : l'accord mémorisé ne doit pas survivre à un changement de profil ── */
+  {const e=charger();const msgs=[];let rep=true;e.ctx.confirm=(m)=>{msgs.push(m);return rep;};
+   const fiche=(id,date)=>({id,date,heure:'15:30',commune:'Marmande',civilite:'Mme',prenom:'Fictive',nom:'DU TEST',msgType:'proposition',statut:'confirme',channel:'sms'});
+   const propose=()=>e.ctx.confirmerPersonne('DU TEST','Fictive','2027-03-17','15:30','Marmande');
+   e.S.activeProfile='michel';e.S.history=[fiche('m1','2027-03-10')];
+   assert.equal(propose(),true);assert.equal(msgs.length,1,'Michel : avertissement affiché');assert(/déjà un rendez-vous actif le 10\/03/.test(msgs[0]));
+   assert.equal(propose(),true);assert.equal(msgs.length,1,'même profil, même proposition : pas de seconde confirmation');
+   e.S.activeProfile='cynthia';e.S.history=[fiche('c1','2027-03-10')];
+   assert.equal(propose(),true);assert.equal(msgs.length,2,'Cynthia : la confirmation DOIT s\'afficher malgré l\'accord donné dans Michel');
+   e.S.activeProfile='michel';e.S.history=[fiche('m1','2027-03-10')];rep=false;e.S._personneAcceptee=null;
+   assert.equal(propose(),false,'refus : rien accepté');assert.equal(propose(),false);assert.equal(msgs.length,4,'un refus n\'est jamais mémorisé');
+   const src=(f)=>fonction(f);
+   assert(/_personneAcceptee\s*=\s*null/.test(src('activateProfile')),'changement de profil : mémoire vidée');
+   assert(/_personneAcceptee\s*=\s*null/.test(src('doImport')),'import et restauration (doImport) : mémoire vidée');
+   console.log('Garde-fou même personne : accord mémorisé propre au profil, vidé au changement de profil, à l\'import et à la restauration OK.');}
   console.log('Double réservation : confirmation explicite à la génération et au choix du CMS ou de la date OK.');
   console.log('AG-016 D3 et (D) : anti-doublon par cmsKey, identifiants des nouvelles fiches, repli sûr des localisateurs OK.');
   console.log('Écritures sûres : lsSet, ecrireTout (lecture préalable, retour arrière vérifié), persist, writeProfileHistory et appelants, archivage, import JSON (éléments, réglages, panne à chaque écriture), restaurations (profil figé), planning et ICS avec le vrai addHistory OK.');

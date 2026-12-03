@@ -2457,7 +2457,7 @@ function autreRdvActifPersonne(nom,prenom,date,heure,commune){
 }
 function confirmerPersonne(nom,prenom,date,heure,commune){
   var o=autreRdvActifPersonne(nom,prenom,date,heure,commune);if(!o)return true;
-  var cle=usagerKey({nom:nom,prenom:prenom})+'|'+date+'|'+heure+'|'+cmsKey(commune);if(S._personneAcceptee===cle)return true;
+  var cle=S.activeProfile+'|'+usagerKey({nom:nom,prenom:prenom})+'|'+date+'|'+heure+'|'+cmsKey(commune);if(S._personneAcceptee===cle)return true;   /* 03/12 : l'accord est propre au profil */
   var f=function(d){return d?d.slice(8,10)+'/'+d.slice(5,7):'?';};
   var ok=confirm('⚠️ Cette personne a déjà un rendez-vous actif le '+f(o.date)+(o.heure?' à '+o.heure:'')+(o.commune?' ('+o.commune+')':'')+(o.demarche?' pour « '+o.demarche+' »':'')+'.\n\nProposer quand même ce nouveau rendez-vous ? (Pour n\'en garder qu\'un, libérez l\'autre créneau.)');
   if(ok)S._personneAcceptee=cle;
@@ -2718,6 +2718,7 @@ function doImport(){
   [['ess-templates',appliques.templates],['ess-hidden',appliques.hiddenBuiltinKeys],['ess-lastSave',now]].forEach(function(p){paires.push(p);});
   if(!ecrireTout(paires)){S.importError=ecrireTout.incoherent?MSG_INCOHERENT:"❌ Enregistrement impossible (stockage plein ?) : import annulé, aucune donnée modifiée.";renderModal();return false;}
   Object.keys(neuf).forEach(function(k){S[k]=neuf[k];});
+  S._personneAcceptee=null;   /* 03/12 : import et restauration changent les fiches : l'accord mémorisé ne vaut plus (après écriture réussie seulement) */
   S.modal=null;S.importText="";S.importError="";S.saveStatus='Sauvegardé le '+now;
   if(Object.prototype.hasOwnProperty.call(data,'calendarIcs')&&typeof CalendarICS!=='undefined'&&CalendarICS.forget)CalendarICS.forget(S.activeProfile);   /* aperçu d'import en cours abandonné */
   maybeAutoBackupProfile(S.activeProfile);
@@ -9099,6 +9100,7 @@ function enterApp(){
   setTimeout(maybeShowOverdueReminder,600);
 }
 function activateProfile(id){
+  S._personneAcceptee=null;   /* 03/12 : un accord donné dans un autre profil ne vaut pas ici */
   S.activeProfile=id;
   localStorage.setItem('ess-active-profile',id);
   localStorage.setItem('ess-'+id+'-lastLogin',new Date().toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'}));
