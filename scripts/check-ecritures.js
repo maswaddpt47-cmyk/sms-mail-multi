@@ -1159,7 +1159,19 @@ async function restaurer(contenu,fonction,options){
    const src=(f)=>fonction(f);
    assert(/_personneAcceptee\s*=\s*null/.test(src('activateProfile')),'changement de profil : mémoire vidée');
    assert(/_personneAcceptee\s*=\s*null/.test(src('doImport')),'import et restauration (doImport) : mémoire vidée');
-   console.log('Garde-fou même personne : accord mémorisé propre au profil, vidé au changement de profil, à l\'import et à la restauration OK.');}
+   /* ── 03/12/2026, même défaut que l'option M, hypothèse de Claude puis reproduite : l'accord de double réservation ne doit pas survivre à un changement de profil ── */
+  {const e=charger();const msgs=[];const rep=true;e.ctx.confirm=(m)=>{msgs.push(m);return rep;};
+   const occ=(id,nom)=>({id,date:'2027-03-17',heure:'15:30',commune:'Marmande',civilite:'Mme',prenom:'Fictive',nom,msgType:'proposition',statut:'confirme',channel:'sms'});
+   const slot=()=>e.ctx.confirmerCreneau('2027-03-17','15:30','Marmande');
+   e.S.activeProfile='michel';e.S.history=[occ('m1','OCCUPANTE')];
+   assert.equal(slot(),true);assert.equal(msgs.length,1,'Michel : confirmation affichée');
+   assert.equal(slot(),true);assert.equal(msgs.length,1,'même profil, même créneau : pas de seconde confirmation');
+   e.S.activeProfile='cynthia';e.S.history=[occ('c1','AUTRE')];
+   assert.equal(slot(),true);assert.equal(msgs.length,2,'Cynthia : la confirmation DOIT s\'afficher malgré l\'accord donné dans Michel');
+   assert(/_creneauAccepte\s*=\s*null/.test(fonction('activateProfile')),'changement de profil : mémoire du créneau vidée');
+   assert(/_creneauAccepte\s*=\s*null/.test(fonction('doImport')),'import et restauration (doImport) : mémoire du créneau vidée');
+   console.log('Double réservation : accord mémorisé propre au profil, vidé au changement de profil, à l\'import et à la restauration OK.');}
+  console.log('Garde-fou même personne : accord mémorisé propre au profil, vidé au changement de profil, à l\'import et à la restauration OK.');}
   console.log('Double réservation : confirmation explicite à la génération et au choix du CMS ou de la date OK.');
   console.log('AG-016 D3 et (D) : anti-doublon par cmsKey, identifiants des nouvelles fiches, repli sûr des localisateurs OK.');
   console.log('Écritures sûres : lsSet, ecrireTout (lecture préalable, retour arrière vérifié), persist, writeProfileHistory et appelants, archivage, import JSON (éléments, réglages, panne à chaque écriture), restaurations (profil figé), planning et ICS avec le vrai addHistory OK.');

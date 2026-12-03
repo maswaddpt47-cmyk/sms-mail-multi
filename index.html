@@ -2465,7 +2465,7 @@ function confirmerPersonne(nom,prenom,date,heure,commune){
 }
 function confirmerCreneau(date,heure,commune){
   if(!date||!heure||!commune||!hasConflict(date,heure,commune))return true;
-  var cle=date+'|'+heure+'|'+cmsKey(commune);if(S._creneauAccepte===cle)return true;
+  var cle=S.activeProfile+'|'+date+'|'+heure+'|'+cmsKey(commune);if(S._creneauAccepte===cle)return true;   /* 03/12 : l'accord est propre au profil */
   var o=occupantCreneau(date,heure,commune),qui=o?([o.civilite,o.prenom,o.nom].filter(Boolean).join(' ')||'un autre rendez-vous'):'un autre rendez-vous';
   var ok=confirm('⚠️ Le créneau du '+date.slice(8,10)+'/'+date.slice(5,7)+' à '+heure+' ('+commune+') est déjà pris par '+qui+'.\n\nRéserver quand même ce créneau ? Les deux rendez-vous seront enregistrés sur la même heure.');
   if(ok)S._creneauAccepte=cle;
@@ -2718,7 +2718,7 @@ function doImport(){
   [['ess-templates',appliques.templates],['ess-hidden',appliques.hiddenBuiltinKeys],['ess-lastSave',now]].forEach(function(p){paires.push(p);});
   if(!ecrireTout(paires)){S.importError=ecrireTout.incoherent?MSG_INCOHERENT:"❌ Enregistrement impossible (stockage plein ?) : import annulé, aucune donnée modifiée.";renderModal();return false;}
   Object.keys(neuf).forEach(function(k){S[k]=neuf[k];});
-  S._personneAcceptee=null;   /* 03/12 : import et restauration changent les fiches : l'accord mémorisé ne vaut plus (après écriture réussie seulement) */
+  S._personneAcceptee=null;S._creneauAccepte=null;   /* 03/12 : import et restauration changent les fiches : l'accord mémorisé ne vaut plus (après écriture réussie seulement) */
   S.modal=null;S.importText="";S.importError="";S.saveStatus='Sauvegardé le '+now;
   if(Object.prototype.hasOwnProperty.call(data,'calendarIcs')&&typeof CalendarICS!=='undefined'&&CalendarICS.forget)CalendarICS.forget(S.activeProfile);   /* aperçu d'import en cours abandonné */
   maybeAutoBackupProfile(S.activeProfile);
@@ -9100,7 +9100,7 @@ function enterApp(){
   setTimeout(maybeShowOverdueReminder,600);
 }
 function activateProfile(id){
-  S._personneAcceptee=null;   /* 03/12 : un accord donné dans un autre profil ne vaut pas ici */
+  S._personneAcceptee=null;S._creneauAccepte=null;   /* 03/12 : un accord donné dans un autre profil ne vaut pas ici */
   S.activeProfile=id;
   localStorage.setItem('ess-active-profile',id);
   localStorage.setItem('ess-'+id+'-lastLogin',new Date().toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'}));
