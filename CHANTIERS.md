@@ -107,8 +107,7 @@ Preuves : diff avec 0ce24fe376b6d806670d39412d3d27955469dfd7 : ajout d'autreRdvA
 Limites : défaut démontré pour une même proposition et une même identité après acceptation dans un autre profil, sur données fictives ; ni mélange des dossiers entre profils ni impact réel chez l'utilisateur établi. Comparaison de onze fonctions : import/export, validation, sauvegarde/restauration GitHub et écritures strictement identiques à la base ; configuration de déploiement inchangée, donc aucune reprise rejouée. Correction de présentation des notifications couverte par la CI, sans nouveau test visuel conformément à la consigne. Aucun autre retest ouvert, aucun accès à une sauvegarde privée ou à un fichier d'usager ; disponibilité réelle du secours, copie par profil et préférences réelles non revérifiées (dernières déclarations du 02/12 dans le bloc précédent et la passation). Correction proposée : limiter l'accord mémorisé au profil et l'invalider au changement de profil ; réalisation soumise à l'accord explicite de l'utilisateur.
 
 ## Retest du 03/12/2026 — correction du garde-fou même personne
-Version testée : 
-686f3510704b3ce92aae6b7a42d947ea4a245350
+Version testée : 686f3510704b3ce92aae6b7a42d947ea4a245350
 Données : fictives
 Verdict : réussi
 Testeur : Claude, session du 03/12/2026
