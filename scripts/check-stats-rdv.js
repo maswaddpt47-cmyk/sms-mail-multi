@@ -354,6 +354,9 @@ console.log('Table des statuts OK.');
     const rel=[g('confirme',{msgType:'relance'}),g('realise',{dateRelance:'2026-10-02'}),g('en_attente',{msgType:'relance'}),g('annule',{msgType:'relance'}),g('lapin',{dateRelance:'2026-10-03'}),g('pas_de_retour',{msgType:'relance'})];
     const sans=[g('confirme'),g('realise'),g('annule')];   // jamais relancés : hors numérateur et dénominateur
     assert.deepEqual({...ctx.relancesConfirmees(rel.concat(sans))},{n:2,total:6});   // 2 sur 6 = 33 %
+    // R1 (Codex, 10/12) : relancé ancien et relancé sans date de RDV comptent (population = tout l'historique hors indisponibilités)
+    const ancien=g('confirme',{msgType:'relance',date:'2025-01-10'}),sansDate=g('realise',{msgType:'relance'}),indispo={msgType:'indispo',statut:'confirme',dateRelance:'2026-10-02'};
+    assert.deepEqual({...ctx.relancesConfirmees(rel.concat([ancien,sansDate,indispo,g('confirme')]))},{n:4,total:8});   // 4 sur 8 = 50 % : le tableau de Codex
     assert.deepEqual({...ctx.relancesConfirmees(sans)},{n:0,total:0});
     assert.deepEqual({...ctx.relancesConfirmees([g('inconnu',{msgType:'relance'})])},{n:0,total:1});   // statut inconnu : « à vérifier », jamais compté
   }
@@ -413,6 +416,7 @@ console.log('Liste des usagers OK.');
   assert(!/inPeriod|delaiRdvJours|Délai moy\. RDV|channel===["']mail["']\?["']mail["']:["']sms["']/.test(rendu),'ancien calcul Messages encore présent');
   assert(/prep\.canaux/.test(rendu)&&/monthMap=prep\.byMonth/.test(rendu)&&/typeMap=prep\.types/.test(rendu)&&/prep\.byCms/.test(rendu),'écran non raccordé au modèle des fiches préparées');
   assert(/relanceN=rdv\.entries\.filter\(aRelanceRenseignee\)/.test(rendu),'M1 : relances sur les RDV de la période');
+  assert(/relancesConfirmees\(S\.history\|\|\[\]\)/.test(rendu)&&!/relancesConfirmees\(rdv\.entries\)/.test(rendu),'AG-042 R1 : le nouvel indicateur ne reçoit pas la population filtrée par la période');
 }
 console.log('Fiches préparées OK.');
 
