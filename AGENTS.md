@@ -171,6 +171,16 @@ plateforme (le signaler une fois, puis continuer le reste).
   retirés (sinon l’action part deux fois).
 - Lire les instructions locales des dépôts de sauvegarde avant tout accès aux
   copies. Aucun export, déchiffrement ou changement de visibilité hors demande.
+- **Dépôt recréé** (règle 85, 10/12/2026) : après suppression puis recréation d'un
+  dépôt sous le même nom, refaire un `git fetch` avant d'écrire. Ne jamais
+  republier d'anciennes références (`--mirror`, `--all`, `--tags`) : seulement
+  `main`, en avance rapide ; `git ls-remote` ne doit montrer que `main`.
+- **Données personnelles dans le conteneur** (règle 86, 10/12/2026) : une
+  capture ou un fichier joint contenant des données réelles est signalé (règle
+  59) puis supprimé du conteneur (dossiers d'envoi, copies d'images), sans
+  attendre une demande ; vérifier par `ls`, le dire en une ligne en rappelant
+  que le contenu reste dans l'historique de la conversation. Ne jamais le
+  recopier dans un fichier, un test, un commit ou un message.
 - Garder les instructions courtes : fusionner les doublons, dater les hypothèses
   et préférer un contrôle utile à une nouvelle couche de règles.
 
