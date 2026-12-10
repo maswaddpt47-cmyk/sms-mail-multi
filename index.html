@@ -4674,6 +4674,16 @@ function placesJournee(commune,dateStr,history,perms){
 /* AG-045 (10/12) : statut retenu par créneau (date + CMS + heure, comme slotRates). « Réalisé » si une fiche du créneau l'est ; sinon le statut de la fiche la plus
    récente (`ts` ISO, à égalité la première de la liste, l'historique étant du plus récent au plus ancien). Sans heure : ni créneau ni compté (`sansHeure`). */
 function instantTsCreneau(ts){var l=lireTs(ts);return l&&l.instant!==null&&l.instant!==undefined?l.instant:null;}
+/* AG-045 (10/12, suite demandée par l'utilisateur) : pour chaque statut libéré (Excusé, Annulé, Lapin, Pas de retour), combien de fiches ont vu leur créneau
+   REPRIS (une autre fiche non libérée, comme slotRates, occupe le même date + CMS + heure) et combien restent SANS SUITE. repris + sansSuite + sansHeure = total de la ligne. */
+function repriseParStatutLibere(entries){
+  var occ={},r={};
+  entries.forEach(function(h){if(h.heure&&!estLibere(h.statut))occ[h.date+'|'+cmsKey(h.commune)+'|'+h.heure]=true;});
+  entries.forEach(function(h){var st=statutAffiche(h);if(!estLibere(st))return;
+    var x=r[st]||(r[st]={total:0,repris:0,sansSuite:0,sansHeure:0});x.total++;
+    if(!h.heure)x.sansHeure++;else if(occ[h.date+'|'+cmsKey(h.commune)+'|'+h.heure])x.repris++;else x.sansSuite++;});
+  return r;
+}
 function statutsParCreneau(entries){
   var slots={},sansHeure=0,r={total:0,sansHeure:0,parStatut:{}};
   entries.forEach(function(h){
@@ -5471,7 +5481,7 @@ function renderStats(){
   var statutKeys=["en_attente","confirme","realise","excuse","annule","lapin","pas_de_retour","a_verifier"];
   var statutTotal=statutKeys.reduce(function(s,k){return s+statutMap[k];},0)||1;
   var stw=el('div',{style:"display:flex;flex-direction:column;gap:7px;"});
-  var anyStatut=false;
+  var anyStatut=false,reprises=repriseParStatutLibere(rdv.entries);
   statutKeys.forEach(function(k){
     if(!statutMap[k])return;
     anyStatut=true;
@@ -5482,6 +5492,8 @@ function renderStats(){
       openStatList(STATUT_STYLES[key].label,rdv.entries.filter(function(h){return statutAffiche(h)===key;}));
     };})(k));
     stw.appendChild(statutRow);
+    var rp=reprises[k];
+    if(rp)stw.appendChild(el('div',{style:"font-size:12px;color:var(--c-dim);margin:-3px 0 2px 2px;"},'dont créneau repris : '+rp.repris+' · sans suite : '+rp.sansSuite+(rp.sansHeure?' · sans heure : '+rp.sansHeure:'')));
   });
   if(!anyStatut)stw.appendChild(el('div',{style:"color:var(--c-muted);font-size:13px;"},"Aucun statut renseigné"));
   statutCard.appendChild(stw);

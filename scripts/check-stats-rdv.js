@@ -378,6 +378,16 @@ console.log('Table des statuts OK.');
       f('annule','2026-11-05',''),f('realise','2026-11-05',undefined)];                                                                  // sans heure : ni créneau ni compté
     assert.deepEqual(JSON.parse(JSON.stringify(ctx.statutsParCreneau(e))),{total:4,sansHeure:2,parStatut:{realise:2,pas_de_retour:1,confirme:1}});
     assert.deepEqual(JSON.parse(JSON.stringify(ctx.statutsParCreneau([]))),{total:0,sansHeure:0,parStatut:{}});
+    // suite AG-045 : libérés repris / sans suite ; actif = non libéré (comme slotRates) ; sans heure à part ; repris+sansSuite+sansHeure = total
+    {
+      const g=(statut,date,heure,commune)=>({nom:'DU TEST',prenom:'Alice',msgType:'confirmation',statut,date,heure,commune:commune||'X'});
+      const e=[g('pas_de_retour','2026-11-02','10:00'),g('realise','2026-11-02','10:00'),   // repris par un Réalisé
+        g('pas_de_retour','2026-11-03','09:00'),g('excuse','2026-11-03','09:00'),         // deux libérées, aucune active : sans suite (2 fiches)
+        g('lapin','2026-11-04','11:00',' x '),g('en_attente','2026-11-04','11:00','X'),   // CMS normalisé : repris
+        g('annule','2026-11-05',''),g('pas_de_retour','2026-11-06','14:00'),g('confirme','2026-11-06','14:00','AUTRE'),   // sans heure ; autre CMS : pas repris
+        g('excuse','2026-11-07','10:00'),g('inconnu','2026-11-07','10:00')];                // statut inconnu = actif : repris
+      assert.deepEqual(JSON.parse(JSON.stringify(ctx.repriseParStatutLibere(e))),{pas_de_retour:{total:3,repris:1,sansSuite:2,sansHeure:0},excuse:{total:2,repris:1,sansSuite:1,sansHeure:0},lapin:{total:1,repris:1,sansSuite:0,sansHeure:0},annule:{total:1,repris:0,sansSuite:0,sansHeure:1}});
+    }
     // R1 de Codex : ordre par instants (ISO, français, décalages), pas par texte
     const un=(a,b)=>JSON.parse(JSON.stringify(ctx.statutsParCreneau([f('confirme','2026-11-01','10:00',a),f('pas_de_retour','2026-11-01','10:00',b)]).parStatut));
     assert.deepEqual(un('2026-11-01T10:00:00+01:00','31/10/2026 10:00'),{confirme:1});                    // ISO récent contre français ancien
