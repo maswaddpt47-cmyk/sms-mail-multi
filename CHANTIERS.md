@@ -21,7 +21,7 @@ Toute entrée dit si elle ouvre un bloc `AGORA.md` ou non, et pourquoi.
 
 
 ## Passation — reprise de session (27/11/2026 à 23:19)
-- **AG-045 (statuts par créneau)** : livré `b7d1265`, validé par l'utilisateur (« plutôt juste » : 129 / 205 créneaux = 63 % contre 55 % par fiche) ; bloc retiré d'`AGORA.md`, invariant écrit ; relecture de Codex à faire avant diffusion à la hiérarchie.
+- **AG-045 (statuts par créneau)** : livré `b7d1265`, validé par l'utilisateur (« plutôt juste », puis « meilleure » que le décompte par fiche : 129 / 205 créneaux = 63 % contre 55 % par fiche) ; bloc retiré d'`AGORA.md`, invariant écrit ; relecture de Codex à faire avant diffusion à la hiérarchie.
 - **Clôture du 10/12/2026** : AG-042, 043 et 044 validés par l'utilisateur et retirés d'`AGORA.md` (conclusion dans `INVARIANTS.md`, « Relancés confirmés » : borne 27/10/2026, 0 écart sur le tableau de Codex après R1/R2, `9c47ff8`). Reste ouvert : doute de l'utilisateur sur les répartitions « Tout » (55 % réalisé, 18 pas de retour), à regarder dans « Rendez-vous par mois » ; `SMS-mail` (gelé) non vérifié pour l'exposition par les références de PR ; RGPD art. 33 à apprécier par l'utilisateur. Une réponse de Codex poussée vers l'ancien dépôt supprimé est perdue : tout clone d'assistant doit refaire un `git fetch` du dépôt recréé.
 
 - **Première action** : s'il a une réponse de GitHub Support, la lire d'abord et refaire le test en navigation privée de l'adresse d'arborescence (voir « Décisions à trancher »).
