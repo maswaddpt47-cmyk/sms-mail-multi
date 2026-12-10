@@ -4559,7 +4559,7 @@ function aRelanceRenseignee(h){return h.msgType==='relance'||!!h.dateRelance;}
    Aucune date de changement de statut n'existe : on ne prouve ni l'envoi de la relance ni qu'elle a provoqué la confirmation.
    Population = TOUT l'historique du profil actif hors indisponibilités (amendement de Codex, 10/12) : ni période, ni CMS, ni date de RDV exigée
    (statsRdvModel les impose : ne pas lui passer cette population). */
-/* AG-043 (10/12) : trace portée par chaque relance renseignée. A = `tsRelance` (relance enregistrée par la fenêtre Relancer depuis le 26/10/2026) ;
+/* AG-043 (10/12) : trace portée par chaque relance renseignée. A = champ `tsRelance` renseigné (la fenêtre Relancer l'écrit depuis le 26/10/2026 ; présence du champ, pas origine certifiée : R1 de Codex) ;
    B = `dateRelance` sans `tsRelance` (avant le 26/10, ou saisie autrement) dont B1 = statut actuel « Pas de retour » (date possiblement posée d'office du 29/07 au 26/10,
    commits 18bd486 et f816206) ; C = type `relance` sans date. A+B+C = toutes les relances renseignées ; B1 est inclus dans B. Même population qu'AG-042. */
 function origineRelances(rdvs){var o={a:0,b:0,b1:0,c:0,total:0};rdvs.forEach(function(h){if(!h||h.msgType==='indispo'||!aRelanceRenseignee(h))return;o.total++;
@@ -5044,9 +5044,9 @@ function origineRelancesNote(o){
   var d=el('details',{style:"margin-top:8px;font-size:12px;color:var(--c-dim);"});
   d.appendChild(el('summary',{style:"cursor:pointer;font-weight:600;"},'Origine des '+o.total+' relances renseignées'));
   d.appendChild(el('div',{style:"margin-top:6px;line-height:1.5;"},
-    'Avec horodatage (relance enregistrée par la fenêtre Relancer depuis le 26/10/2026) : '+o.a+' · Date seule, sans horodatage : '+o.b+
+    'Champ tsRelance renseigné : '+o.a+' · Date seule, sans tsRelance : '+o.b+
     ' (dont statut actuel « Pas de retour », date possiblement posée d’office entre le 29/07 et le 26/10 : '+o.b1+') · Type relance sans date : '+o.c+
-    '. Contrôle de lecture : l’horodatage ne prouve pas l’envoi, la date seule ne prouve pas son absence.'));
+    '. Lecture : la fenêtre Relancer horodate la copie depuis le 26/10/2026, mais après un import ou une restauration la seule présence du champ ne prouve ni son origine ni l’envoi ; la valeur n’est pas vérifiée. La date seule ne prouve pas non plus son absence.'));
   return d;
 }
 /* Entrée en mouvement de Statistiques (30/10, à la façon de NEWGEN `quandVisible`) : chaque carte et chaque bandeau de chiffres se dessine quand il apparaît à l'écran
