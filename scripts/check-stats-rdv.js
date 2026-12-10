@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const html=fs.readFileSync(process.env.INDEX_HTML||require('node:path').join(__dirname,'../index.html'),'utf8');
 function section(from,to){const start=html.indexOf(from);assert(start>=0,from);return html.slice(start,html.indexOf(to,start));}
 const ctx=vm.createContext({Date});
-vm.runInContext(section('function toLocalDateStr(d){','\n')+'\n'+section('var DUREE_CRENEAU=60;','function hasConflict(')+section('function statsRdvModel(','/* ============================== RENDER: STATS'),ctx);
+vm.runInContext(section('function toLocalDateStr(d){','\n')+'\n'+section('var DUREE_CRENEAU=60;','function hasConflict(')+section('function preparationDayUTC(','function preparationParisDay(')+section('function statsRdvModel(','/* ============================== RENDER: STATS'),ctx);
 function row(id,date,status,time,commune='A',type='confirmation'){return{id,date,statut:status,heure:time,commune,msgType:type,nom:'FICTIF '+id,prenom:'Exemple',demarche:status==='realise'?'Démarche fictive':'Autre',ts:'01/01/2000'};}
 const date='2026-10-20',today=new Date(2026,9,22,12);
 const keys=['realise','confirme','en_attente','annule','excuse','lapin','pas_de_retour'];
@@ -362,6 +362,9 @@ console.log('Table des statuts OK.');
     assert.deepEqual({...ctx.relancesConfirmees([d('inconnu','2026-11-01')])},{n:0,total:1,sansDate:0});   // statut inconnu : « à vérifier », jamais compté
     // type relance sans date : ni au numérateur ni au dénominateur, compté à part ; date illisible : même sort
     assert.deepEqual({...ctx.relancesConfirmees([g('confirme',{msgType:'relance'}),d('confirme','ILLISIBLE FICTIF'),d('realise','2026-11-05')])},{n:1,total:1,sansDate:2});
+    // R1 de Codex (AG-044) : dates impossibles exclues et comptées à part, 29/02 bissextile valide ; la confirmation à date illisible est exclue aussi
+    assert.deepEqual({...ctx.relancesConfirmees([d('confirme','2026-11-31'),d('confirme','2026-13-01'),d('confirme','2026-99-99'),d('confirme','2027-02-29'),d('realise','2028-02-29')])},{n:1,total:1,sansDate:4});
+    assert.deepEqual({...ctx.relancesConfirmees([d('confirme','2026-11-30'),d('confirme','2026-12-31')])},{n:2,total:2,sansDate:0});   // fins de mois valides comptées
     // R1 : un relancé sans date de RDV ou très ancien compte s'il est relancé depuis la borne (population = tout l'historique)
     assert.deepEqual({...ctx.relancesConfirmees([d('confirme','2026-11-02',{date:'2025-01-10'}),d('realise','2026-11-03',{date:''})])},{n:2,total:2,sansDate:0});
   }

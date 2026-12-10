@@ -4557,12 +4557,12 @@ function compterCanaux(entries){var r={total:entries.length,sms:0,mail:0,inconnu
 function aRelanceRenseignee(h){return h.msgType==='relance'||!!h.dateRelance;}
 /* AG-042 / AG-044 (10/12) : fiches relancées À PARTIR DU 27/10/2026 dont le statut ACTUEL est Confirmé ou Réalisé, sur toutes les fiches relancées depuis cette date
    (libérées comprises). Borne : jusqu'au 26/10/2026 22:39 l'appli posait d'office `dateRelance` au passage à « Pas de retour » (18bd486, retiré par f816206) ;
-   depuis le 27/10 toute date de relance vient de la fenêtre Relancer. La date est celle de `dateRelance` ; un type relance sans date n'est pas compté (`sansDate`).
+   depuis le 27/10 toute date de relance vient de la fenêtre Relancer. La date est celle de `dateRelance` ; une date absente ou invalide (type relance seul, ou date impossible importée) n'est pas comptée (`sansDate`).
    Aucune date de changement de statut n'existe : on ne prouve ni l'envoi ni que la relance a provoqué la confirmation.
    Population = TOUT l'historique du profil actif hors indisponibilités : ni période, ni CMS, ni date de RDV exigée (statsRdvModel les impose : ne pas lui passer cette population). */
 var RELANCES_DEPUIS='2026-10-27';
 function relancesConfirmees(rdvs){var tot=0,n=0,sansDate=0;rdvs.forEach(function(h){if(!h||h.msgType==='indispo'||!aRelanceRenseignee(h))return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(h.dateRelance||'')){sansDate++;return;}
+  if(preparationDayUTC(h.dateRelance)===null){sansDate++;return;}   /* date civile réelle exigée (R1 de Codex : « 2026-11-31 » n'est pas une date) ; jamais corrigée ni réécrite */
   if(h.dateRelance<RELANCES_DEPUIS)return;tot++;var st=statutAffiche(h);if(st==='confirme'||st==='realise')n++;});
   return {n:n,total:tot,sansDate:sansDate};}
 /* AG-015 (B), décision 4 du 31/10 : « Fiches préparées » au jour de leur PREMIÈRE préparation connue (`premierePreparationAt`, jour à Paris).
@@ -5036,7 +5036,7 @@ function relanceNote(n,total,bar,tipTexte,conf){
   var tip=tipTexte||"Fiches relancées (date de relance ou type relance) sur "+total+" fiches · la période et le CMS choisissent les fiches, pas la date de la relance";
   box.appendChild(bar('Relances',pct,'oklch(0.65 0.2 45)',n+' / '+total+' ('+pct+'%)',tip));
   if(conf){var pc=conf.total?Math.round(conf.n/conf.total*100):0;
-    box.appendChild(bar('Relancés depuis le 27/10/2026, statut actuel Confirmé ou Réalisé',pc,'oklch(0.62 0.14 155)',conf.total?conf.n+' / '+conf.total+' ('+pc+'%)':'— (aucune relance depuis le 27/10/2026)',"Fiches dont la date de relance est le 27/10/2026 ou après, au statut actuel Confirmé ou Réalisé, sur toutes les fiches relancées depuis cette date (Annulé, Excusé, Lapin et Pas de retour compris). Avant le 27/10/2026, l'appli posait parfois une date de relance d'office : ces fiches sont écartées. La date de confirmation n'est pas enregistrée : le chiffre ne prouve pas que la relance l'a provoquée, ni qu'elle a été envoyée. Tout l'historique du profil, quels que soient la période et le CMS choisis ; archives annuelles exclues."+(conf.sansDate?" Non comptées, faute de date : "+conf.sansDate+" fiche(s) de type relance.":"")));}
+    box.appendChild(bar('Relancés depuis le 27/10/2026, statut actuel Confirmé ou Réalisé',pc,'oklch(0.62 0.14 155)',conf.total?conf.n+' / '+conf.total+' ('+pc+'%)':'— (aucune relance depuis le 27/10/2026)',"Fiches dont la date de relance est le 27/10/2026 ou après, au statut actuel Confirmé ou Réalisé, sur toutes les fiches relancées depuis cette date (Annulé, Excusé, Lapin et Pas de retour compris). Avant le 27/10/2026, l'appli posait parfois une date de relance d'office : ces fiches sont écartées. La date de confirmation n'est pas enregistrée : le chiffre ne prouve pas que la relance l'a provoquée, ni qu'elle a été envoyée. Tout l'historique du profil, quels que soient la période et le CMS choisis ; archives annuelles exclues."+(conf.sansDate?" Non comptées, date de relance absente ou invalide : "+conf.sansDate+" fiche(s) avec relance renseignée.":"")));}
   return box;
 }
 /* Entrée en mouvement de Statistiques (30/10, à la façon de NEWGEN `quandVisible`) : chaque carte et chaque bandeau de chiffres se dessine quand il apparaît à l'écran
