@@ -109,7 +109,7 @@ const serie=(y,m,d)=>RealDate.UTC(y,m-1,d)/86400000+25569;   // numéro de séri
    const src=code.slice(code.indexOf('function carteActiviteParCms('),code.indexOf('/* ============================== AG-019'));
    assert(src.includes("'—'")&&src.includes('(partiel)')&&src.includes('indisponible'),'affichage : tiret et mentions partielles, jamais zéro');
    assert(!/%|\/\s*demandes|taux/i.test(src.replace(/comme un taux/,'')),'aucun taux entre les deux séries');
-   assert(src.includes('Total (CMS reconnus seulement)')&&src.includes('Couverture non certifiée'),'libellés de couverture');
+   assert(src.includes('Total (CMS reconnus seulement)')&&!src.includes('Couverture non certifiée'),'libellé de total gardé ; mention de couverture des orientations retirée avec le tableau des demandes (10/12)');
    assert(/wrap\.appendChild\(carteActiviteParCms\(\)\)/.test(code),'carte branchée dans Statistiques');}
   console.log('Années archivées (partiel, note séparée, jamais zéro), aucun taux, libellés OK.');
 })().catch(e=>{console.error(e);process.exit(1);});
@@ -140,7 +140,7 @@ console.log('AG-020 RDV sans suite (lapins, pas de retour, à pointer) OK.');
 {const src=code.slice(code.indexOf('function carteActiviteParCms('),code.indexOf('/* ============================== AG-019'));
  assert(/var cmsActifs=r\.cms\.filter\(function\(c\)\{return f\.mois\.some\(function\(m\)\{return r\.demandes\[c\]\[m\]\|\|r\.rdv\[c\]\[m\];\}\);\}\);/.test(src)&&/cmsActifs\.forEach/.test(src),'CMS sans activité masqués, mêmes lignes dans les deux tableaux');}
 {const src2=code.slice(code.indexOf('function carteActiviteParCms('),code.indexOf('/* ============================== AG-019'));
- assert(/moisAff=debut<0\?\[\]:f\.mois\.slice\(debut\)/.test(src2)&&/moisAff\.forEach/.test(src2)&&/if\(r\.orientations\.presentes\)tableau\(/.test(src2),'mois vides de début masqués, tableau des demandes remplacé sans orientation');}
+ assert(/moisAff=debut<0\?\[\]:f\.mois\.slice\(debut\)/.test(src2)&&/moisAff\.forEach/.test(src2)&&!/Demandes enregistrées \(orientations présentes\)/.test(src2.replace(/\/\*[\s\S]*?\*\//g,''))&&/tableau\('RDV réalisés'/.test(src2),'mois vides de début masqués ; tableau des demandes retiré de l\u2019écran (10/12), tableau des RDV réalisés gardé');}
 console.log('Lignes de CMS sans activité masquées OK.');
 /* ── délai : premiers RDV (suivis recopiant la réception écartés du diagnostic) ── */
 {const c=charger('2027-01-15T10:00:00Z');
