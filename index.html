@@ -5475,35 +5475,25 @@ function renderStats(){
   /* Colonne droite: statut + type + CMS */
   var col2=el('div',{class:'ui-stats-stack'});
 
-  var statutMap=Object.assign({},rdv.byStatut);
   var statutCard=card("Statuts des RDV de la période");
-  statutCard.appendChild(el('p',{class:'ui-chart-description'},'Par dossier : un créneau réattribué peut en porter plusieurs (voir le décompte par créneau en dessous).'));
   var statutKeys=["en_attente","confirme","realise","excuse","annule","lapin","pas_de_retour","a_verifier"];
-  var statutTotal=statutKeys.reduce(function(s,k){return s+statutMap[k];},0)||1;
-  var stw=el('div',{style:"display:flex;flex-direction:column;gap:7px;"});
-  var anyStatut=false,reprises=repriseParStatutLibere(rdv.entries);
-  statutKeys.forEach(function(k){
-    if(!statutMap[k])return;
-    anyStatut=true;
-    var pct=Math.round(statutMap[k]/statutTotal*100);
-    var statutRow=barRow(STATUT_STYLES[k].label,pct,STATUT_STYLES[k].border,statutMap[k]+" ("+pct+"%)",null);
-    statutRow.style.cursor='pointer';
-    statutRow.addEventListener('click',(function(key){return function(){
-      openStatList(STATUT_STYLES[key].label,rdv.entries.filter(function(h){return statutAffiche(h)===key;}));
-    };})(k));
-    stw.appendChild(statutRow);
-    var rp=reprises[k];
-    if(rp)stw.appendChild(el('div',{style:"font-size:12px;color:var(--c-dim);margin:-3px 0 2px 2px;"},'dont créneau repris : '+rp.repris+' · sans suite : '+rp.sansSuite+(rp.sansHeure?' · sans heure : '+rp.sansHeure:'')));
-  });
-  if(!anyStatut)stw.appendChild(el('div',{style:"color:var(--c-muted);font-size:13px;"},"Aucun statut renseigné"));
-  statutCard.appendChild(stw);
-  var parC=statutsParCreneau(rdv.entries);
+  /* AG-045 (10/12, choix de l'utilisateur) : un seul décompte, PAR CRÉNEAU ; pour les statuts de défection, la mention « sur N fiches : repris / sans suite ». Le décompte par fiche est retiré de l'écran (code dans l'historique Git). */
+  var reprises=repriseParStatutLibere(rdv.entries),parC=statutsParCreneau(rdv.entries);
   if(parC.total||parC.sansHeure){
-    statutCard.appendChild(el('p',{class:'ui-chart-description',style:'margin-top:14px;'},'Par créneau (date, CMS et heure) : '+parC.total+' créneau(x), chacun compté une fois. Réalisé si une fiche du créneau l\u2019est, sinon le statut de la fiche la plus récente.'+(parC.sansHeure?' '+parC.sansHeure+' dossier(s) sans heure non comptés.':'')));
+    statutCard.appendChild(el('p',{class:'ui-chart-description'},'Par créneau (date, CMS et heure) : '+parC.total+' créneau(x), chacun compté une fois. Réalisé si une fiche du créneau l\u2019est, sinon le statut de la fiche la plus récente. « Repris » : un autre rendez-vous actif occupe le même créneau.'+(parC.sansHeure?' '+parC.sansHeure+' dossier(s) sans heure non comptés.':'')));
     var cw=el('div',{style:"display:flex;flex-direction:column;gap:7px;"});
-    statutKeys.forEach(function(k){var n=parC.parStatut[k]||0;if(!n)return;var pc=Math.round(n/parC.total*100);cw.appendChild(barRow(STATUT_STYLES[k].label,pc,STATUT_STYLES[k].border,n+" ("+pc+"%)",null));});
+    statutKeys.forEach(function(k){var n=parC.parStatut[k]||0;if(!n&&!reprises[k])return;   /* un statut de défection sans créneau final garde sa ligne : ses fiches sont toutes reprises */
+      var pc=Math.round(n/parC.total*100);
+      var row=barRow(STATUT_STYLES[k].label,pc,STATUT_STYLES[k].border,n+" ("+pc+"%)",null);
+      row.style.cursor='pointer';
+      row.addEventListener('click',(function(key){return function(){
+        openStatList(STATUT_STYLES[key].label,rdv.entries.filter(function(h){return statutAffiche(h)===key;}));
+      };})(k));
+      cw.appendChild(row);
+      var rp=reprises[k];
+      if(rp)cw.appendChild(el('div',{style:"font-size:12px;color:var(--c-dim);margin:-3px 0 2px 2px;"},'sur '+rp.total+' fiche(s) : '+rp.repris+' créneau(x) repris · '+rp.sansSuite+' sans suite'+(rp.sansHeure?' · '+rp.sansHeure+' sans heure':'')));});
     statutCard.appendChild(cw);
-  }
+  }else{statutCard.appendChild(el('div',{style:"color:var(--c-muted);font-size:13px;"},"Aucun statut renseigné"));}
   col2.appendChild(statutCard);
 
 
