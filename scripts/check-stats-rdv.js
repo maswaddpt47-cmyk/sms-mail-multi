@@ -348,26 +348,22 @@ console.log('Table des statuts OK.');
   assert.deepEqual({...ctx.compterCanaux(jeu)},{total:6,sms:2,mail:1,inconnu:3});
   assert.equal(jeu.filter(ctx.aRelanceRenseignee).length,2);
   assert.equal(ctx.aRelanceRenseignee({dateRelance:''}),false);
-  // AG-042 : relancés actuellement Confirmé ou Réalisé / tous les relancés (libérés compris) ; valeurs recomptées à la main, données fictives
+  // AG-044 : relancés À PARTIR DU 27/10/2026, statut actuel Confirmé/Réalisé, sur tous les relancés depuis cette date ; valeurs recomptées à la main, données fictives
   {
     const g=(statut,extra)=>Object.assign({nom:'DU TEST',prenom:'Alice',msgType:'confirmation',statut},extra||{});
-    const rel=[g('confirme',{msgType:'relance'}),g('realise',{dateRelance:'2026-10-02'}),g('en_attente',{msgType:'relance'}),g('annule',{msgType:'relance'}),g('lapin',{dateRelance:'2026-10-03'}),g('pas_de_retour',{msgType:'relance'})];
-    const sans=[g('confirme'),g('realise'),g('annule')];   // jamais relancés : hors numérateur et dénominateur
-    assert.deepEqual({...ctx.relancesConfirmees(rel.concat(sans))},{n:2,total:6});   // 2 sur 6 = 33 %
-    // R1 (Codex, 10/12) : relancé ancien et relancé sans date de RDV comptent (population = tout l'historique hors indisponibilités)
-    const ancien=g('confirme',{msgType:'relance',date:'2025-01-10'}),sansDate=g('realise',{msgType:'relance'}),indispo={msgType:'indispo',statut:'confirme',dateRelance:'2026-10-02'};
-    assert.deepEqual({...ctx.relancesConfirmees(rel.concat([ancien,sansDate,indispo,g('confirme')]))},{n:4,total:8});   // 4 sur 8 = 50 % : le tableau de Codex
-    // AG-043 : partition A (tsRelance) / B (date seule, dont B1 Pas de retour) / C (type relance seul) ; indispo et non-relancés exclus ; A+B+C = total
-    {
-      const h=[g('confirme',{dateRelance:'2026-11-02',tsRelance:'2026-11-02T10:00:00+01:00'}),g('en_attente',{msgType:'relance',tsRelance:'2026-11-05T09:00:00+01:00'}),
-        g('pas_de_retour',{dateRelance:'2026-09-01'}),g('pas_de_retour',{dateRelance:'2026-08-15'}),g('realise',{dateRelance:'2026-08-20'}),g('annule',{msgType:'relance'}),
-        g('confirme'),{msgType:'indispo',statut:'confirme',dateRelance:'2026-10-02'}];
-      assert.deepEqual({...ctx.origineRelances(h)},{a:2,b:3,b1:2,c:1,total:6});
-      assert.equal(ctx.origineRelances(h).a+ctx.origineRelances(h).b+ctx.origineRelances(h).c,ctx.relancesConfirmees(h).total);   // même population qu'AG-042
-      assert.deepEqual({...ctx.origineRelances([])},{a:0,b:0,b1:0,c:0,total:0});
-    }
-    assert.deepEqual({...ctx.relancesConfirmees(sans)},{n:0,total:0});
-    assert.deepEqual({...ctx.relancesConfirmees([g('inconnu',{msgType:'relance'})])},{n:0,total:1});   // statut inconnu : « à vérifier », jamais compté
+    const d=(statut,dateRelance,extra)=>g(statut,Object.assign({dateRelance},extra||{}));
+    const rel=[d('confirme','2026-10-27'),d('realise','2026-12-02'),d('en_attente','2026-11-03'),d('annule','2026-11-10'),d('lapin','2026-11-12'),d('pas_de_retour','2026-11-20')];
+    const avant=[d('confirme','2026-10-26'),d('realise','2026-07-30'),d('pas_de_retour','2026-09-01')];   // date d'office possible : écartées (borne 27/10 incluse, 26/10 exclue)
+    const sans=[g('confirme'),g('realise'),g('annule')];                                                   // jamais relancés
+    const indispo={msgType:'indispo',statut:'confirme',dateRelance:'2026-11-02'};
+    assert.deepEqual({...ctx.relancesConfirmees(rel.concat(avant,sans,[indispo]))},{n:2,total:6,sansDate:0});   // 2 sur 6 = 33 %
+    assert.deepEqual({...ctx.relancesConfirmees(sans)},{n:0,total:0,sansDate:0});
+    assert.deepEqual({...ctx.relancesConfirmees(avant)},{n:0,total:0,sansDate:0});   // tout avant la borne : vide
+    assert.deepEqual({...ctx.relancesConfirmees([d('inconnu','2026-11-01')])},{n:0,total:1,sansDate:0});   // statut inconnu : « à vérifier », jamais compté
+    // type relance sans date : ni au numérateur ni au dénominateur, compté à part ; date illisible : même sort
+    assert.deepEqual({...ctx.relancesConfirmees([g('confirme',{msgType:'relance'}),d('confirme','ILLISIBLE FICTIF'),d('realise','2026-11-05')])},{n:1,total:1,sansDate:2});
+    // R1 : un relancé sans date de RDV ou très ancien compte s'il est relancé depuis la borne (population = tout l'historique)
+    assert.deepEqual({...ctx.relancesConfirmees([d('confirme','2026-11-02',{date:'2025-01-10'}),d('realise','2026-11-03',{date:''})])},{n:2,total:2,sansDate:0});
   }
   const code=html.replace(/\/\*[\s\S]*?\*\//g,'');
   assert.equal((code.match(/msgType==='relance'\|\|h\.dateRelance;/g)||[]).length,0,'copie du prédicat « relance renseignée »');
@@ -425,7 +421,6 @@ console.log('Liste des usagers OK.');
   assert(!/inPeriod|delaiRdvJours|Délai moy\. RDV|channel===["']mail["']\?["']mail["']:["']sms["']/.test(rendu),'ancien calcul Messages encore présent');
   assert(/prep\.canaux/.test(rendu)&&/monthMap=prep\.byMonth/.test(rendu)&&/typeMap=prep\.types/.test(rendu)&&/prep\.byCms/.test(rendu),'écran non raccordé au modèle des fiches préparées');
   assert(/relanceN=rdv\.entries\.filter\(aRelanceRenseignee\)/.test(rendu),'M1 : relances sur les RDV de la période');
-  assert(/origineRelancesNote\(origineRelances\(S\.history\|\|\[\]\)\)/.test(rendu),'AG-043 : le détail reçoit tout l\'historique actif');
   assert(/relancesConfirmees\(S\.history\|\|\[\]\)/.test(rendu)&&!/relancesConfirmees\(rdv\.entries\)/.test(rendu),'AG-042 R1 : le nouvel indicateur ne reçoit pas la population filtrée par la période');
 }
 console.log('Fiches préparées OK.');
