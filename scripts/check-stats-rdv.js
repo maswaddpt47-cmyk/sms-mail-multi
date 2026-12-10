@@ -454,8 +454,8 @@ console.log('Liste des usagers OK.');
   assert(!/inPeriod|delaiRdvJours|Délai moy\. RDV|channel===["']mail["']\?["']mail["']:["']sms["']/.test(rendu),'ancien calcul Messages encore présent');
   assert(/prep\.canaux/.test(rendu)&&/monthMap=prep\.byMonth/.test(rendu)&&/typeMap=prep\.types/.test(rendu)&&/prep\.byCms/.test(rendu),'écran non raccordé au modèle des fiches préparées');
   assert(/relanceN=rdv\.entries\.filter\(aRelanceRenseignee\)/.test(rendu),'M1 : relances sur les RDV de la période');
-  assert(/if\(!n&&!reprises\[k\]\)return;/.test(rendu),'AG-045 : un statut de défection sans créneau final garde sa ligne et sa mention');
-  assert(/sur '\+rp\.total\+' fiche\(s\)/.test(rendu)&&!/Par dossier : un créneau réattribué/.test(rendu),'AG-045 : une seule liste, par créneau, avec la mention « sur N fiches »');
+  assert(/if\(!n&&!rp\)return;/.test(rendu),'AG-045 : un statut de défection sans créneau final garde sa ligne et sa mention');
+  assert(/rp\?rp\.total\+" fiche\(s\)"/.test(rendu)&&/'dont '\+rp\.repris\+' repris · '\+rp\.sansSuite\+' sans suite'/.test(rendu)&&!/Par dossier : un créneau réattribué/.test(rendu),'AG-045 : une seule liste, par créneau, avec la mention « sur N fiches »');
   assert(/if\(parC\.total\|\|parC\.sansHeure\)\{/.test(rendu),'AG-045 R2 : la note par créneau reste affichée quand tous les dossiers sont sans heure');
   assert(/relancesConfirmees\(S\.history\|\|\[\]\)/.test(rendu)&&!/relancesConfirmees\(rdv\.entries\)/.test(rendu),'AG-042 R1 : le nouvel indicateur ne reçoit pas la population filtrée par la période');
 }

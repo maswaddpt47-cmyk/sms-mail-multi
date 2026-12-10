@@ -5480,18 +5480,18 @@ function renderStats(){
   /* AG-045 (10/12, choix de l'utilisateur) : un seul décompte, PAR CRÉNEAU ; pour les statuts de défection, la mention « sur N fiches : repris / sans suite ». Le décompte par fiche est retiré de l'écran (code dans l'historique Git). */
   var reprises=repriseParStatutLibere(rdv.entries),parC=statutsParCreneau(rdv.entries);
   if(parC.total||parC.sansHeure){
-    statutCard.appendChild(el('p',{class:'ui-chart-description'},'Par créneau (date, CMS et heure) : '+parC.total+' créneau(x), chacun compté une fois. Réalisé si une fiche du créneau l\u2019est, sinon le statut de la fiche la plus récente. « Repris » : un autre rendez-vous actif occupe le même créneau.'+(parC.sansHeure?' '+parC.sansHeure+' dossier(s) sans heure non comptés.':'')));
+    statutCard.appendChild(el('p',{class:'ui-chart-description'},'Par créneau (date, CMS et heure) : '+parC.total+' créneau(x), chacun compté une fois. Réalisé si une fiche du créneau l\u2019est, sinon le statut de la fiche la plus récente. Excusé, Annulé, Lapin et Pas de retour sont comptés en fiches ; « repris » : un autre rendez-vous actif occupe le même créneau.'+(parC.sansHeure?' '+parC.sansHeure+' dossier(s) sans heure non comptés.':'')));
     var cw=el('div',{style:"display:flex;flex-direction:column;gap:7px;"});
-    statutKeys.forEach(function(k){var n=parC.parStatut[k]||0;if(!n&&!reprises[k])return;   /* un statut de défection sans créneau final garde sa ligne : ses fiches sont toutes reprises */
-      var pc=Math.round(n/parC.total*100);
-      var row=barRow(STATUT_STYLES[k].label,pc,STATUT_STYLES[k].border,n+" ("+pc+"%)",null);
+    statutKeys.forEach(function(k){var n=parC.parStatut[k]||0,rp=reprises[k];if(!n&&!rp)return;
+      /* statuts de défection (choix de l'utilisateur, 10/12) : comptés en FICHES, « dont repris · sans suite » (19 − 15 = 4) ; les autres statuts : en créneaux */
+      var pc=Math.min(100,Math.round((rp?rp.total:n)/parC.total*100));
+      var row=barRow(STATUT_STYLES[k].label,pc,STATUT_STYLES[k].border,rp?rp.total+" fiche(s)":n+" ("+Math.round(n/parC.total*100)+"%)",null);
       row.style.cursor='pointer';
       row.addEventListener('click',(function(key){return function(){
         openStatList(STATUT_STYLES[key].label,rdv.entries.filter(function(h){return statutAffiche(h)===key;}));
       };})(k));
       cw.appendChild(row);
-      var rp=reprises[k];
-      if(rp)cw.appendChild(el('div',{style:"font-size:12px;color:var(--c-dim);margin:-3px 0 2px 2px;"},'sur '+rp.total+' fiche(s) : '+rp.repris+' créneau(x) repris · '+rp.sansSuite+' sans suite'+(rp.sansHeure?' · '+rp.sansHeure+' sans heure':'')));});
+      if(rp)cw.appendChild(el('div',{style:"font-size:12px;color:var(--c-dim);margin:-3px 0 2px 2px;"},'dont '+rp.repris+' repris · '+rp.sansSuite+' sans suite'+(rp.sansHeure?' · '+rp.sansHeure+' sans heure':'')));});
     statutCard.appendChild(cw);
   }else{statutCard.appendChild(el('div',{style:"color:var(--c-muted);font-size:13px;"},"Aucun statut renseigné"));}
   col2.appendChild(statutCard);
