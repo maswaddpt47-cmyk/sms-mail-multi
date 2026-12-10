@@ -4559,6 +4559,11 @@ function aRelanceRenseignee(h){return h.msgType==='relance'||!!h.dateRelance;}
    Aucune date de changement de statut n'existe : on ne prouve ni l'envoi de la relance ni qu'elle a provoqué la confirmation.
    Population = TOUT l'historique du profil actif hors indisponibilités (amendement de Codex, 10/12) : ni période, ni CMS, ni date de RDV exigée
    (statsRdvModel les impose : ne pas lui passer cette population). */
+/* AG-043 (10/12) : trace portée par chaque relance renseignée. A = `tsRelance` (relance enregistrée par la fenêtre Relancer depuis le 26/10/2026) ;
+   B = `dateRelance` sans `tsRelance` (avant le 26/10, ou saisie autrement) dont B1 = statut actuel « Pas de retour » (date possiblement posée d'office du 29/07 au 26/10,
+   commits 18bd486 et f816206) ; C = type `relance` sans date. A+B+C = toutes les relances renseignées ; B1 est inclus dans B. Même population qu'AG-042. */
+function origineRelances(rdvs){var o={a:0,b:0,b1:0,c:0,total:0};rdvs.forEach(function(h){if(!h||h.msgType==='indispo'||!aRelanceRenseignee(h))return;o.total++;
+  if(h.tsRelance)o.a++;else if(h.dateRelance){o.b++;if(statutAffiche(h)==='pas_de_retour')o.b1++;}else o.c++;});return o;}
 function relancesConfirmees(rdvs){var rel=rdvs.filter(function(h){return !!h&&h.msgType!=='indispo'&&aRelanceRenseignee(h);});return {n:rel.filter(function(h){var st=statutAffiche(h);return st==='confirme'||st==='realise';}).length,total:rel.length};}
 /* AG-015 (B), décision 4 du 31/10 : « Fiches préparées » au jour de leur PREMIÈRE préparation connue (`premierePreparationAt`, jour à Paris).
    Sans cette date (fiches antérieures au 22/10/2026, imports) : non mesurables, comptées à part, sans mois inventé ni repli sur `ts` ou le RDV (D3).
@@ -5034,6 +5039,16 @@ function relanceNote(n,total,bar,tipTexte,conf){
     box.appendChild(bar('Relancés, statut actuel Confirmé ou Réalisé',pc,'oklch(0.62 0.14 155)',conf.total?conf.n+' / '+conf.total+' ('+pc+'%)':'— (aucun dossier avec relance renseignée)',"Fiches avec relance renseignée dont le statut actuel est Confirmé ou Réalisé, sur toutes les fiches avec relance renseignée (Annulé, Excusé, Lapin et Pas de retour compris). Une relance renseignée ne prouve pas son envoi ; la date de confirmation n'est pas enregistrée, le chiffre ne prouve donc pas que la relance l'a provoquée. Tout l'historique encore présent du profil actif, quels que soient la période et le CMS choisis ; archives annuelles exclues."));}
   return box;
 }
+/* AG-043 : détail replié, lecture seule, texte seul */
+function origineRelancesNote(o){
+  var d=el('details',{style:"margin-top:8px;font-size:12px;color:var(--c-dim);"});
+  d.appendChild(el('summary',{style:"cursor:pointer;font-weight:600;"},'Origine des '+o.total+' relances renseignées'));
+  d.appendChild(el('div',{style:"margin-top:6px;line-height:1.5;"},
+    'Avec horodatage (relance enregistrée par la fenêtre Relancer depuis le 26/10/2026) : '+o.a+' · Date seule, sans horodatage : '+o.b+
+    ' (dont statut actuel « Pas de retour », date possiblement posée d’office entre le 29/07 et le 26/10 : '+o.b1+') · Type relance sans date : '+o.c+
+    '. Contrôle de lecture : l’horodatage ne prouve pas l’envoi, la date seule ne prouve pas son absence.'));
+  return d;
+}
 /* Entrée en mouvement de Statistiques (30/10, à la façon de NEWGEN `quandVisible`) : chaque carte et chaque bandeau de chiffres se dessine quand il apparaît à l'écran
    (au moins 20 % visible) et rejoue son animation à chaque retour après être sorti : barres, graphiques, tuiles, et compteurs (« count up » des chiffres, 800 ms, décélération).
    Sans animation si l'utilisateur a demandé de réduire les mouvements ; à l'impression, tout est posé à sa valeur finale (CSS + `beforeprint`). */
@@ -5477,6 +5492,7 @@ function renderStats(){
   typeList.forEach(function(t){if(!typeMap[t.k])return;var pct=Math.round(typeMap[t.k]/typeTotal*100);tw.appendChild(barRow(t.lbl,pct,t.col,typeMap[t.k]+" ("+pct+"%)",null));});
   typeCard.appendChild(tw);
   typeCard.appendChild(relanceNote(relanceN,rdv.entries.length,function(l,p,c,v,t){return barRow(l,p,c,v,null,t);},'Rendez-vous de la période (date du RDV, comme le bilan) avec une date de relance ou le type relance, sur '+rdv.entries.length+' rendez-vous',relancesConfirmees(S.history||[])));
+  typeCard.appendChild(origineRelancesNote(origineRelances(S.history||[])));
   col2.appendChild(typeCard);
 
   var cmsList2=prep.byCms.slice().sort(function(a,b){return b.n-a.n;});
