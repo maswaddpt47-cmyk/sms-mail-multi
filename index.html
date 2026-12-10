@@ -4673,6 +4673,7 @@ function placesJournee(commune,dateStr,history,perms){
 }
 /* AG-045 (10/12) : statut retenu par créneau (date + CMS + heure, comme slotRates). « Réalisé » si une fiche du créneau l'est ; sinon le statut de la fiche la plus
    récente (`ts` ISO, à égalité la première de la liste, l'historique étant du plus récent au plus ancien). Sans heure : ni créneau ni compté (`sansHeure`). */
+function instantTsCreneau(ts){var l=lireTs(ts);return l&&l.instant!==null&&l.instant!==undefined?l.instant:null;}
 function statutsParCreneau(entries){
   var slots={},sansHeure=0,r={total:0,sansHeure:0,parStatut:{}};
   entries.forEach(function(h){
@@ -4680,7 +4681,7 @@ function statutsParCreneau(entries){
     var k=h.date+'|'+cmsKey(h.commune)+'|'+h.heure,s=slots[k];
     if(!s){slots[k]={realise:false,best:h};s=slots[k];}
     if(statutAffiche(h)==='realise')s.realise=true;
-    if(String(h.ts||'')>String(s.best.ts||''))s.best=h;
+    var ia=instantTsCreneau(h.ts),ib=instantTsCreneau(s.best.ts);if(ia!==null&&(ib===null||ia>ib))s.best=h;   /* instants lus par lireTs (ISO et français) ; égalité ou ts illisible : la première fiche reste, sans prouver une chronologie */
   });
   Object.keys(slots).forEach(function(k){var st=slots[k].realise?'realise':statutAffiche(slots[k].best);r.total++;r.parStatut[st]=(r.parStatut[st]||0)+1;});
   r.sansHeure=sansHeure;return r;
@@ -5485,8 +5486,8 @@ function renderStats(){
   if(!anyStatut)stw.appendChild(el('div',{style:"color:var(--c-muted);font-size:13px;"},"Aucun statut renseigné"));
   statutCard.appendChild(stw);
   var parC=statutsParCreneau(rdv.entries);
-  if(parC.total){
-    statutCard.appendChild(el('p',{class:'ui-chart-description',style:'margin-top:14px;'},'Par créneau (date, CMS et heure) : '+parC.total+' créneaux, chacun compté une fois. Réalisé si une fiche du créneau l\u2019est, sinon le statut de la fiche la plus récente.'+(parC.sansHeure?' '+parC.sansHeure+' dossier(s) sans heure non comptés.':'')));
+  if(parC.total||parC.sansHeure){
+    statutCard.appendChild(el('p',{class:'ui-chart-description',style:'margin-top:14px;'},'Par créneau (date, CMS et heure) : '+parC.total+' créneau(x), chacun compté une fois. Réalisé si une fiche du créneau l\u2019est, sinon le statut de la fiche la plus récente.'+(parC.sansHeure?' '+parC.sansHeure+' dossier(s) sans heure non comptés.':'')));
     var cw=el('div',{style:"display:flex;flex-direction:column;gap:7px;"});
     statutKeys.forEach(function(k){var n=parC.parStatut[k]||0;if(!n)return;var pc=Math.round(n/parC.total*100);cw.appendChild(barRow(STATUT_STYLES[k].label,pc,STATUT_STYLES[k].border,n+" ("+pc+"%)",null));});
     statutCard.appendChild(cw);

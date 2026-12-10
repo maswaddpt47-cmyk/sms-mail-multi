@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const html=fs.readFileSync(process.env.INDEX_HTML||require('node:path').join(__dirname,'../index.html'),'utf8');
 function section(from,to){const start=html.indexOf(from);assert(start>=0,from);return html.slice(start,html.indexOf(to,start));}
 const ctx=vm.createContext({Date});
-vm.runInContext(section('function toLocalDateStr(d){','\n')+'\n'+section('var DUREE_CRENEAU=60;','function hasConflict(')+section('function preparationDayUTC(','function preparationParisDay(')+section('function statsRdvModel(','/* ============================== RENDER: STATS'),ctx);
+vm.runInContext(section('function toLocalDateStr(d){','\n')+'\n'+section('var DUREE_CRENEAU=60;','function hasConflict(')+section('function preparationDayUTC(','function preparationParisDay(')+section('function decalageParis(','function tsParis(')+section('function instantParis(','\n')+'\n'+section('function lireTs(','/* Texte affiché ou exporté')+section('function statsRdvModel(','/* ============================== RENDER: STATS'),ctx);
 function row(id,date,status,time,commune='A',type='confirmation'){return{id,date,statut:status,heure:time,commune,msgType:type,nom:'FICTIF '+id,prenom:'Exemple',demarche:status==='realise'?'Démarche fictive':'Autre',ts:'01/01/2000'};}
 const date='2026-10-20',today=new Date(2026,9,22,12);
 const keys=['realise','confirme','en_attente','annule','excuse','lapin','pas_de_retour'];
@@ -378,6 +378,15 @@ console.log('Table des statuts OK.');
       f('annule','2026-11-05',''),f('realise','2026-11-05',undefined)];                                                                  // sans heure : ni créneau ni compté
     assert.deepEqual(JSON.parse(JSON.stringify(ctx.statutsParCreneau(e))),{total:4,sansHeure:2,parStatut:{realise:2,pas_de_retour:1,confirme:1}});
     assert.deepEqual(JSON.parse(JSON.stringify(ctx.statutsParCreneau([]))),{total:0,sansHeure:0,parStatut:{}});
+    // R1 de Codex : ordre par instants (ISO, français, décalages), pas par texte
+    const un=(a,b)=>JSON.parse(JSON.stringify(ctx.statutsParCreneau([f('confirme','2026-11-01','10:00',a),f('pas_de_retour','2026-11-01','10:00',b)]).parStatut));
+    assert.deepEqual(un('2026-11-01T10:00:00+01:00','31/10/2026 10:00'),{confirme:1});                    // ISO récent contre français ancien
+    assert.deepEqual(un('2026-11-01T10:00:00Z','2026-11-01T10:30:00+01:00'),{confirme:1});               // 10:00Z = 11:00 Paris, après 10:30 Paris
+    assert.deepEqual(un('2026-11-01T10:00:00+01:00','2026-11-01T11:00:00+01:00'),{pas_de_retour:1});    // PdR 11:00 plus récent
+    assert.deepEqual(un('2026-11-01T11:00:00+01:00','2026-11-01T10:00:00Z'),{confirme:1});              // même instant : la première ligne reste
+    assert.deepEqual(un('', 'illisible'),{confirme:1});                                                  // ts absent/illisible : la première ligne reste
+    assert.deepEqual(un('', '2026-11-01T10:00:00+01:00'),{pas_de_retour:1});                            // un ts lisible l'emporte sur un absent
+    assert.deepEqual(JSON.parse(JSON.stringify(ctx.statutsParCreneau([f('annule','2026-11-05',''),f('realise','2026-11-05','')]))),{total:0,sansHeure:2,parStatut:{}});   // R2 : tous sans heure
   }
   const code=html.replace(/\/\*[\s\S]*?\*\//g,'');
   assert.equal((code.match(/msgType==='relance'\|\|h\.dateRelance;/g)||[]).length,0,'copie du prédicat « relance renseignée »');
@@ -435,6 +444,7 @@ console.log('Liste des usagers OK.');
   assert(!/inPeriod|delaiRdvJours|Délai moy\. RDV|channel===["']mail["']\?["']mail["']:["']sms["']/.test(rendu),'ancien calcul Messages encore présent');
   assert(/prep\.canaux/.test(rendu)&&/monthMap=prep\.byMonth/.test(rendu)&&/typeMap=prep\.types/.test(rendu)&&/prep\.byCms/.test(rendu),'écran non raccordé au modèle des fiches préparées');
   assert(/relanceN=rdv\.entries\.filter\(aRelanceRenseignee\)/.test(rendu),'M1 : relances sur les RDV de la période');
+  assert(/if\(parC\.total\|\|parC\.sansHeure\)\{/.test(rendu),'AG-045 R2 : la note par créneau reste affichée quand tous les dossiers sont sans heure');
   assert(/relancesConfirmees\(S\.history\|\|\[\]\)/.test(rendu)&&!/relancesConfirmees\(rdv\.entries\)/.test(rendu),'AG-042 R1 : le nouvel indicateur ne reçoit pas la population filtrée par la période');
 }
 console.log('Fiches préparées OK.');
