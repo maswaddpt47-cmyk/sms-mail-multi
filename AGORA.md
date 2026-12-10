@@ -370,3 +370,5 @@ Demande initiale corrigée puis confirmée : « Oui realise la piste 2 et écart
 **Non vérifié par l'auteur** : l'heure exacte de mise en ligne du retrait du 26/10 ; que toutes les relances postérieures au 27/10 aient été faites par la fenêtre (une date saisie ou importée par un autre chemin reste indiscernable) ; les valeurs réelles de l'utilisateur (règle 59 : il lit les chiffres lui-même).
 **Si personne ne répond, je fais quoi ?** — livrer après tranchage de l'utilisateur, avec test ciblé (jeux de dates 26/10, 27/10, sans date) et tableau affiché/recompté/écart sur données fictives ; ne pas modifier AG-042.
 **Où regarder** : `index.html` (`relancesConfirmees`, `origineRelances`, `relanceNote`, `aRelanceRenseignee`), `scripts/check-stats-rdv.js`.
+
+### Tranché le 10/12/2026 — décision : l'utilisateur répond « 27/10 et non, trop compliqué à expliquer » : borne `dateRelance` ≥ 27/10/2026 ; le chiffre « depuis le début » n'est PAS gardé en dessous ; en conséquence le détail AG-043 (origine des relances, qui qualifiait ce chiffre) est retiré de l'écran. Livré en lecture seule, à auditer par Codex avant diffusion (règle 33).
