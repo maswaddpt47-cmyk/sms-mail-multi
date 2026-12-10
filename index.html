@@ -4671,6 +4671,20 @@ function placesJournee(commune,dateStr,history,perms){
   var half=assignedHalfOf(p,getSlots(p.commune,dateStr,history||[],p));
   return {places:half?PLACES_PAR_JOURNEE/2:PLACES_PAR_JOURNEE,demi:!!half,connue:true};
 }
+/* AG-045 (10/12) : statut retenu par créneau (date + CMS + heure, comme slotRates). « Réalisé » si une fiche du créneau l'est ; sinon le statut de la fiche la plus
+   récente (`ts` ISO, à égalité la première de la liste, l'historique étant du plus récent au plus ancien). Sans heure : ni créneau ni compté (`sansHeure`). */
+function statutsParCreneau(entries){
+  var slots={},sansHeure=0,r={total:0,sansHeure:0,parStatut:{}};
+  entries.forEach(function(h){
+    if(!h.heure){sansHeure++;return;}
+    var k=h.date+'|'+cmsKey(h.commune)+'|'+h.heure,s=slots[k];
+    if(!s){slots[k]={realise:false,best:h};s=slots[k];}
+    if(statutAffiche(h)==='realise')s.realise=true;
+    if(String(h.ts||'')>String(s.best.ts||''))s.best=h;
+  });
+  Object.keys(slots).forEach(function(k){var st=slots[k].realise?'realise':statutAffiche(slots[k].best);r.total++;r.parStatut[st]=(r.parStatut[st]||0)+1;});
+  r.sansHeure=sansHeure;return r;
+}
 function slotRates(entries,perms,history){
   var slots={},sansHeure=0,jours={};
   entries.forEach(function(h){
@@ -5452,7 +5466,7 @@ function renderStats(){
 
   var statutMap=Object.assign({},rdv.byStatut);
   var statutCard=card("Statuts des RDV de la période");
-  statutCard.appendChild(el('p',{class:'ui-chart-description'},'Nombre de dossiers par statut ; un créneau réattribué peut en porter plusieurs.'));
+  statutCard.appendChild(el('p',{class:'ui-chart-description'},'Par dossier : un créneau réattribué peut en porter plusieurs (voir le décompte par créneau en dessous).'));
   var statutKeys=["en_attente","confirme","realise","excuse","annule","lapin","pas_de_retour","a_verifier"];
   var statutTotal=statutKeys.reduce(function(s,k){return s+statutMap[k];},0)||1;
   var stw=el('div',{style:"display:flex;flex-direction:column;gap:7px;"});
@@ -5469,7 +5483,15 @@ function renderStats(){
     stw.appendChild(statutRow);
   });
   if(!anyStatut)stw.appendChild(el('div',{style:"color:var(--c-muted);font-size:13px;"},"Aucun statut renseigné"));
-  statutCard.appendChild(stw);col2.appendChild(statutCard);
+  statutCard.appendChild(stw);
+  var parC=statutsParCreneau(rdv.entries);
+  if(parC.total){
+    statutCard.appendChild(el('p',{class:'ui-chart-description',style:'margin-top:14px;'},'Par créneau (date, CMS et heure) : '+parC.total+' créneaux, chacun compté une fois. Réalisé si une fiche du créneau l\u2019est, sinon le statut de la fiche la plus récente.'+(parC.sansHeure?' '+parC.sansHeure+' dossier(s) sans heure non comptés.':'')));
+    var cw=el('div',{style:"display:flex;flex-direction:column;gap:7px;"});
+    statutKeys.forEach(function(k){var n=parC.parStatut[k]||0;if(!n)return;var pc=Math.round(n/parC.total*100);cw.appendChild(barRow(STATUT_STYLES[k].label,pc,STATUT_STYLES[k].border,n+" ("+pc+"%)",null));});
+    statutCard.appendChild(cw);
+  }
+  col2.appendChild(statutCard);
 
 
   var typeMap=prep.types;

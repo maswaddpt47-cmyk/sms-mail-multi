@@ -251,3 +251,14 @@ Option A retenue après la réponse de Codex : l'objet (1re ligne) reste dans l'
 
 ### Abandon — utilisateur — 29/11/2026 — AG-041
 Demande initiale corrigée puis confirmée : « Oui realise la piste 2 et écarte les 2 autres, je me suis trompé ». La consultation des éléments masqués (piste 1) est écartée, avec la piste 3 « Prochain événement » ; la fiche des réglages de reprise (piste 2) est retenue. L'implémentation locale du Calendrier et ses tests inachevés ont été retirés sans publication. Aucun changement de calcul, de nombre ni de stockage livré au titre d'AG-041 ; aucune contradiction à réaliser pour ce bloc abandonné.
+
+
+## AG-045 — Statistiques : statuts comptés par créneau — ouvert le 10/12/2026
+**Auteur** : Claude — lu sur `daf472a`
+**Proposition** : sous « Statuts des RDV de la période », ajouter un second décompte **par créneau** (date + CMS + heure, comme `slotRates`) : chaque créneau compte une fois, avec un statut retenu. Le décompte par dossier reste affiché. Lecture seule.
+**Critère déclencheur** : 7 (nouveau chiffre affiché).
+**Contradicteur** : Codex (auteur Claude → Codex).
+**Définitions tranchées par l'utilisateur (10/12, « oui, ta recommandation »)** : statut retenu = « Réalisé » si au moins une fiche du créneau l'est ; sinon le statut de la fiche la plus récente (`ts`, à égalité l'ordre de l'historique). Fiches sans heure : ni créneau ni comptées, nombre affiché à part. Même population que le décompte par dossier (période et CMS choisis).
+**Non vérifié par l'auteur** : le sens métier de « la plus récente » quand `ts` manque ; les valeurs réelles (règle 59).
+**Si personne ne répond, je fais quoi ?** — livrer, test sur données fictives, une seule relecture de Codex (règle 58).
+**Où regarder** : `index.html` (`statutsParCreneau`, carte « Statuts des RDV »), `scripts/check-stats-rdv.js`.

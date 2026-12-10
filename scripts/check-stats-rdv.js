@@ -368,6 +368,17 @@ console.log('Table des statuts OK.');
     // R1 : un relancé sans date de RDV ou très ancien compte s'il est relancé depuis la borne (population = tout l'historique)
     assert.deepEqual({...ctx.relancesConfirmees([d('confirme','2026-11-02',{date:'2025-01-10'}),d('realise','2026-11-03',{date:''})])},{n:2,total:2,sansDate:0});
   }
+  // AG-045 : statut par créneau ; valeurs recomptées à la main, données fictives
+  {
+    const f=(statut,date,heure,ts,commune)=>({nom:'DU TEST',prenom:'Alice',msgType:'confirmation',statut,date,heure,ts,commune:commune||'X'});
+    const e=[f('lapin','2026-11-02','10:00','2026-11-01T09:00:00Z'),f('realise','2026-11-02','10:00','2026-11-02T08:00:00Z'),   // lapin puis réalisé : un créneau Réalisé
+      f('excuse','2026-11-03','09:00','2026-11-01T09:00:00Z'),f('pas_de_retour','2026-11-03','09:00','2026-11-02T09:00:00Z'),   // deux libérées : la plus récente
+      f('confirme','2026-11-04','11:00','2026-11-01T09:00:00Z',' x '),f('en_attente','2026-11-04','11:00','2026-11-01T08:00:00Z','X'),   // CMS normalisé : même créneau
+      f('realise','2026-11-06','10:00','2026-11-01T09:00:00Z'),f('excuse','2026-11-06','10:00','2026-11-05T09:00:00Z'),   // réalisé PUIS fiche plus récente libérée : reste Réalisé
+      f('annule','2026-11-05',''),f('realise','2026-11-05',undefined)];                                                                  // sans heure : ni créneau ni compté
+    assert.deepEqual(JSON.parse(JSON.stringify(ctx.statutsParCreneau(e))),{total:4,sansHeure:2,parStatut:{realise:2,pas_de_retour:1,confirme:1}});
+    assert.deepEqual(JSON.parse(JSON.stringify(ctx.statutsParCreneau([]))),{total:0,sansHeure:0,parStatut:{}});
+  }
   const code=html.replace(/\/\*[\s\S]*?\*\//g,'');
   assert.equal((code.match(/msgType==='relance'\|\|h\.dateRelance;/g)||[]).length,0,'copie du prédicat « relance renseignée »');
   assert.equal((code.match(/usagerKey\(h\);if\(k\)/g)||[]).length,1,'copie du comptage des personnes (seule personnesDistinctes doit rester)');
