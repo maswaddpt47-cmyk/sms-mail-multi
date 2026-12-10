@@ -348,6 +348,15 @@ console.log('Table des statuts OK.');
   assert.deepEqual({...ctx.compterCanaux(jeu)},{total:6,sms:2,mail:1,inconnu:3});
   assert.equal(jeu.filter(ctx.aRelanceRenseignee).length,2);
   assert.equal(ctx.aRelanceRenseignee({dateRelance:''}),false);
+  // AG-042 : relancés actuellement Confirmé ou Réalisé / tous les relancés (libérés compris) ; valeurs recomptées à la main, données fictives
+  {
+    const g=(statut,extra)=>Object.assign({nom:'DU TEST',prenom:'Alice',msgType:'confirmation',statut},extra||{});
+    const rel=[g('confirme',{msgType:'relance'}),g('realise',{dateRelance:'2026-10-02'}),g('en_attente',{msgType:'relance'}),g('annule',{msgType:'relance'}),g('lapin',{dateRelance:'2026-10-03'}),g('pas_de_retour',{msgType:'relance'})];
+    const sans=[g('confirme'),g('realise'),g('annule')];   // jamais relancés : hors numérateur et dénominateur
+    assert.deepEqual({...ctx.relancesConfirmees(rel.concat(sans))},{n:2,total:6});   // 2 sur 6 = 33 %
+    assert.deepEqual({...ctx.relancesConfirmees(sans)},{n:0,total:0});
+    assert.deepEqual({...ctx.relancesConfirmees([g('inconnu',{msgType:'relance'})])},{n:0,total:1});   // statut inconnu : « à vérifier », jamais compté
+  }
   const code=html.replace(/\/\*[\s\S]*?\*\//g,'');
   assert.equal((code.match(/msgType==='relance'\|\|h\.dateRelance;/g)||[]).length,0,'copie du prédicat « relance renseignée »');
   assert.equal((code.match(/usagerKey\(h\);if\(k\)/g)||[]).length,1,'copie du comptage des personnes (seule personnesDistinctes doit rester)');

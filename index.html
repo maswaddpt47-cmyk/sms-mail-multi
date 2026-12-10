@@ -4555,6 +4555,9 @@ function usagerKey(h){var n=String(h.nom||'').trim().toLowerCase(),p=String(h.pr
 function personnesDistinctes(entries){var m={};entries.forEach(function(h){var k=usagerKey(h);if(k)m[k]=1;});return Object.keys(m).length;}
 function compterCanaux(entries){var r={total:entries.length,sms:0,mail:0,inconnu:0};entries.forEach(function(h){if(h.channel==='sms')r.sms++;else if(h.channel==='mail')r.mail++;else r.inconnu++;});return r;}
 function aRelanceRenseignee(h){return h.msgType==='relance'||!!h.dateRelance;}
+/* AG-042 (10/12) : fiches relancées dont le statut ACTUEL est Confirmé ou Réalisé, sur toutes les fiches relancées (libérées comprises).
+   Aucune date de changement de statut n'existe : on ne prouve ni l'envoi de la relance ni qu'elle a provoqué la confirmation. */
+function relancesConfirmees(rdvs){var rel=rdvs.filter(aRelanceRenseignee);return {n:rel.filter(function(h){var st=statutAffiche(h);return st==='confirme'||st==='realise';}).length,total:rel.length};}
 /* AG-015 (B), décision 4 du 31/10 : « Fiches préparées » au jour de leur PREMIÈRE préparation connue (`premierePreparationAt`, jour à Paris).
    Sans cette date (fiches antérieures au 22/10/2026, imports) : non mesurables, comptées à part, sans mois inventé ni repli sur `ts` ou le RDV (D3).
    Canal et type : ceux du dernier message, seuls conservés (M2, M3). Canal inconnu : ni SMS ni Mail, partout (D1). */
@@ -5019,12 +5022,14 @@ function buildPermanencesCard(rdv,rerender){
 }
 /* AG-005 (26/10) : « fiches avec relance renseignée » — une marque de relance (date ou type), pas la preuve d'un envoi ; la période et le CMS
    sélectionnent les fiches, pas la date de relance. Hors du volume de messages (autre unité). */
-function relanceNote(n,total,bar,tipTexte){
+function relanceNote(n,total,bar,tipTexte,conf){
   var box=el('div',{style:"margin-top:12px;padding-top:10px;border-top:1px solid var(--c-border);"});
   var pct=total?Math.round(n/total*100):0;
   /* précision en infobulle (toucher ou survol) plutôt qu'en phrase permanente (demande utilisateur 26/10) */
   var tip=tipTexte||"Fiches relancées (date de relance ou type relance) sur "+total+" fiches · la période et le CMS choisissent les fiches, pas la date de la relance";
   box.appendChild(bar('Relances',pct,'oklch(0.65 0.2 45)',n+' / '+total+' ('+pct+'%)',tip));
+  if(conf&&conf.total){var pc=Math.round(conf.n/conf.total*100);
+    box.appendChild(bar('Relancés, statut actuel Confirmé ou Réalisé',pc,'oklch(0.62 0.14 155)',conf.n+' / '+conf.total+' ('+pc+'%)',"Fiches avec relance renseignée dont le statut actuel est Confirmé ou Réalisé, sur toutes les fiches avec relance renseignée (Annulé, Excusé, Lapin et Pas de retour compris). Une relance renseignée ne prouve pas son envoi ; la date de confirmation n'est pas enregistrée, le chiffre ne prouve donc pas que la relance l'a provoquée. Historique encore présent, archives annuelles exclues."));}
   return box;
 }
 /* Entrée en mouvement de Statistiques (30/10, à la façon de NEWGEN `quandVisible`) : chaque carte et chaque bandeau de chiffres se dessine quand il apparaît à l'écran
@@ -5469,7 +5474,7 @@ function renderStats(){
   var tw=el('div',{style:"display:flex;flex-direction:column;gap:7px;"});
   typeList.forEach(function(t){if(!typeMap[t.k])return;var pct=Math.round(typeMap[t.k]/typeTotal*100);tw.appendChild(barRow(t.lbl,pct,t.col,typeMap[t.k]+" ("+pct+"%)",null));});
   typeCard.appendChild(tw);
-  typeCard.appendChild(relanceNote(relanceN,rdv.entries.length,function(l,p,c,v,t){return barRow(l,p,c,v,null,t);},'Rendez-vous de la période (date du RDV, comme le bilan) avec une date de relance ou le type relance, sur '+rdv.entries.length+' rendez-vous'));
+  typeCard.appendChild(relanceNote(relanceN,rdv.entries.length,function(l,p,c,v,t){return barRow(l,p,c,v,null,t);},'Rendez-vous de la période (date du RDV, comme le bilan) avec une date de relance ou le type relance, sur '+rdv.entries.length+' rendez-vous',relancesConfirmees(rdv.entries)));
   col2.appendChild(typeCard);
 
   var cmsList2=prep.byCms.slice().sort(function(a,b){return b.n-a.n;});
