@@ -5500,13 +5500,13 @@ function renderStats(){
   var typeMap=prep.types;
   var relanceN=rdv.entries.filter(aRelanceRenseignee).length;   /* M1 (01/11) : relances au mois du RDV, comme le bilan */
   var typeCard=card("Répartition par type");
-  typeCard.appendChild(el('p',{class:'ui-chart-description'},'Dossiers datés au dernier message de la période · type du dernier message. Relances : rendez-vous de la période.'));
+  typeCard.appendChild(el('p',{class:'ui-chart-description'},'Dossiers datés au dernier message de la période · type du dernier message.'));
   var typeList=[{k:"proposition",lbl:"Proposition",col:"oklch(0.7 0.15 85)"},{k:"confirmation",lbl:"Confirmation",col:"oklch(0.62 0.14 155)"},{k:"sans_appel",lbl:"Sans appel",col:"oklch(0.56 0.15 264)"}];
   var typeTotal=typeList.reduce(function(s,t){return s+typeMap[t.k];},0)||1;
   var tw=el('div',{style:"display:flex;flex-direction:column;gap:7px;"});
   typeList.forEach(function(t){if(!typeMap[t.k])return;var pct=Math.round(typeMap[t.k]/typeTotal*100);tw.appendChild(barRow(t.lbl,pct,t.col,typeMap[t.k]+" ("+pct+"%)",null));});
   typeCard.appendChild(tw);
-  typeCard.appendChild(relanceNote(relanceN,rdv.entries.length,function(l,p,c,v,t){return barRow(l,p,c,v,null,t);},'Rendez-vous de la période (date du RDV, comme le bilan) avec une date de relance ou le type relance, sur '+rdv.entries.length+' rendez-vous',relancesConfirmees(S.history||[])));
+  statutCard.appendChild(relanceNote(relanceN,rdv.entries.length,function(l,p,c,v,t){return barRow(l,p,c,v,null,t);},'Rendez-vous de la période (date du RDV, comme le bilan) avec une date de relance ou le type relance, sur '+rdv.entries.length+' rendez-vous',relancesConfirmees(S.history||[])));
   col2.appendChild(typeCard);
 
   var cmsList2=prep.byCms.slice().sort(function(a,b){return b.n-a.n;});
