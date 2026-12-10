@@ -251,3 +251,16 @@ Option A retenue après la réponse de Codex : l'objet (1re ligne) reste dans l'
 
 ### Abandon — utilisateur — 29/11/2026 — AG-041
 Demande initiale corrigée puis confirmée : « Oui realise la piste 2 et écarte les 2 autres, je me suis trompé ». La consultation des éléments masqués (piste 1) est écartée, avec la piste 3 « Prochain événement » ; la fiche des réglages de reprise (piste 2) est retenue. L'implémentation locale du Calendrier et ses tests inachevés ont été retirés sans publication. Aucun changement de calcul, de nombre ni de stockage livré au titre d'AG-041 ; aucune contradiction à réaliser pour ce bloc abandonné.
+
+
+## AG-042 — Statistiques : « retours confirmés après une relance » — ouvert le 10/12/2026
+**Auteur** : Claude — lu sur `4f5b7c1`
+**Proposition** : afficher dans Statistiques, sur tout l'historique actif, le nombre de fiches relancées (`aRelanceRenseignee`) dont le statut actuel est « Confirmé » ou « Réalisé », rapporté au nombre de fiches relancées. Lecture seule : aucun champ, format de stockage ni export ne change.
+**Critère déclencheur** : 7 (nouveau chiffre affiché, montré au directeur de l'utilisateur ; règle 33 de MD-LIB : audit avant diffusion).
+**Contradicteur** : Codex (auteur Claude → Codex, `agora.md` §12).
+**Définitions métier à trancher par l'utilisateur** : (a) numérateur = statut actuel `confirme` ou `realise` (« Réalisé » suppose une confirmation antérieure) ; (b) dénominateur = fiches avec relance renseignée, sans exclure les fiches libérées (`excuse`, `annule`, `lapin`, `pas_de_retour`, qui restent au dénominateur) ; (c) période = depuis le début (historique actif).
+**Décisions déjà données par l'utilisateur (10/12/2026)** : le cas « confirmé avant la relance » ne se présentera jamais (déclaration, non vérifiable : aucun champ de date de changement de statut n'existe) ; période depuis le début ; affichage dans Statistiques ; chiffre montré à son directeur.
+**Ce que ça engage** : le libellé doit dire « statut actuel » et non « confirmé grâce à la relance » (corrélation, pas causalité). Les archives annuelles (`computeYearArchive`) ne portent pas cet indicateur : une année archivée sortirait du chiffre. Étendre l'archive = changement de format de stockage, décision séparée (critères 1 et 6), non prise ici.
+**Non vérifié par l'auteur** : la déclaration « jamais confirmé avant relance » ; le chiffre sur les données réelles (règle 59 : calculé par l'utilisateur dans son appli, chiffres seuls) ; le comportement quand une relance est renseignée sur une fiche déjà confirmée par erreur de saisie.
+**Si personne ne répond, je fais quoi ?** — livrer après décision de l'utilisateur sur (a)(b)(c), avec test ciblé de calcul et tableau affiché/recompté/écart sur données fictives ; ne pas diffuser au directeur avant l'audit Codex (règle 33).
+**Où regarder** : `index.html` (`aRelanceRenseignee`, `STATUTS`, barre relances des Statistiques, `computeYearArchive`).
