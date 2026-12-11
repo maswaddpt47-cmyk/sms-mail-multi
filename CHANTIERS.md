@@ -131,9 +131,9 @@ Limites : impact réel chez l'utilisateur non établi ; copie de secours et acc�
 ## Retest du 11/12/2026 — Statistiques
 Version testée : 74ce330144951420e1387a3f7e483dd000342367
 Données : fictives
-Verdict : réussi dans le périmètre du retest ciblé sur données fictives.
+Verdict : réussi
 Testeur : Codex, session sms-mail-multi-retest-20261211, 11/12/2026 à 14:25 (Paris).
-Preuves : contrôles locaux réussis sur le SHA indiqué. Lors de la première session, le fetch et la consultation GitHub ont échoué sur l’authentification (HTTP 401 côté API). À la reprise, le fetch et la synchronisation en avance rapide ont confirmé que la tête distante de main correspondait toujours au SHA testé (aucun delta).
+Preuves : retest ciblé réussi sur données fictives. Contrôles locaux réussis sur le SHA indiqué. Lors de la première session, le fetch et la consultation GitHub ont échoué sur l’authentification (HTTP 401 côté API). À la reprise, le fetch et la synchronisation en avance rapide ont confirmé que la tête distante de main correspondait toujours au SHA testé (aucun delta).
 
 CI du SHA : [GitHub Actions, exécution 36](https://github.com/maswaddpt47-cmyk/sms-mail-multi/actions/runs/48566805578) réussie. Le job tests a validé la syntaxe et les 13 scripts configurés dans chacun des deux fuseaux. Le job deploy et l’étape Deploy to GitHub Pages ont réussi. En local, les deux scripts ciblés ont été exécutés dans les deux fuseaux lors du retest initial, avec lecture des sorties et des codes de retour.
 
