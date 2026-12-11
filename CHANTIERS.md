@@ -126,3 +126,49 @@ Verdict : réussi
 Testeur : Claude, session du 03/12/2026
 Preuves : même défaut que le garde-fou « même personne », signalé comme hypothèse dans le bloc précédent puis reproduit : `S._creneauAccepte` (confirmation d'un créneau déjà pris) ne contenait pas le profil et survivait au changement de profil. Correction = 4 lignes de `index.html` : clé de `confirmerCreneau` préfixée par `S.activeProfile`, mémoire vidée dans `activateProfile` et dans `doImport` après écriture réussie ; rien d'autre. Test ajouté à `scripts/check-ecritures.js` (Michel puis Cynthia, même créneau occupé par des fiches fictives) : échoue avant correction à l'assertion « Cynthia : la confirmation DOIT s'afficher » (rc=1, base verte jusque-là), passe après (rc=0). Mutants : profil retiré de la clé, vidage retiré à `activateProfile`, vidage retiré à `doImport` : 3 rejetés (rc=1), copie restaurée et vérifiée identique après chacun. Les 13 suites `check-*.js` (hors `check-drift.js`, gelé) : 26 exécutions, UTC et Europe/Paris, toutes rc=0 ; syntaxe des 2 scripts d'`index.html` OK. CI du SHA : tests et déploiement réussis, https://github.com/maswaddpt47-cmyk/sms-mail-multi/actions/runs/47057941663 (non relancée). Chromium vierge à 390 px au SHA exact, vrai bouton « Générer et enregistrer » et vrais choix de profil, créneau occupé par une fiche fictive dans Michel et dans Cynthia : Michel, accord : 1 confirmation ; même proposition dans le même profil : 0 confirmation de plus (comportement voulu conservé) ; Cynthia : 1 confirmation affichée, Annuler : historique inchangé (2 → 2 entrées), accord : 1 confirmation, enregistrée (3 entrées) ; aucune erreur JavaScript. Contre-épreuve du même parcours sur `4b79d68` : 0 confirmation dans Cynthia, fiche enregistrée sans question (2 → 3 entrées), défaut reproduit. Import, export, restauration GitHub et reprise non rejoués : seule la ligne de vidage de `doImport` change, couverte par les essais d'import et de restauration déjà dans `check-ecritures.js`, rc=0.
 Limites : impact réel chez l'utilisateur non établi ; copie de secours et accès de secours déclarés, non vérifiés ; réserve `templates` (exporté, ignoré à l'import) préexistante et acceptée sans correction ; parcours non joué sur un téléphone physique ni sur les autres profils ; la lecture du nombre d'entrées juste après le premier accord dans Michel est antérieure à l'écriture (1 → 1), la fiche apparaît ensuite (3 entrées à la seconde génération) : seuls les nombres de confirmations et les états finaux sont cités comme preuves.
+
+
+## Retest du 11/12/2026 — Statistiques
+Version testée : 74ce330144951420e1387a3f7e483dd000342367
+Données : fictives
+Verdict : réussi dans le périmètre du retest ciblé sur données fictives.
+Testeur : Codex, session sms-mail-multi-retest-20261211, 11/12/2026 à 14:25 (Paris).
+Preuves : contrôles locaux réussis sur le SHA indiqué. Lors de la première session, le fetch et la consultation GitHub ont échoué sur l’authentification (HTTP 401 côté API). À la reprise, le fetch et la synchronisation en avance rapide ont confirmé que la tête distante de main correspondait toujours au SHA testé (aucun delta).
+
+CI du SHA : [GitHub Actions, exécution 36](https://github.com/maswaddpt47-cmyk/sms-mail-multi/actions/runs/48566805578) réussie. Le job tests a validé la syntaxe et les 13 scripts configurés dans chacun des deux fuseaux. Le job deploy et l’étape Deploy to GitHub Pages ont réussi. En local, les deux scripts ciblés ont été exécutés dans les deux fuseaux lors du retest initial, avec lecture des sorties et des codes de retour.
+
+| Script | UTC | Europe/Paris |
+|---|---|---|
+| scripts/check-stats-rdv.js | 0 | 0 |
+| scripts/check-activite.js | 0 | 0 |
+
+Quatre exécutions réussies. **12 autres scripts check-*.js du projet non relancés**, dont **11 scripts de la CI** ; check-drift.js est le douzième hors de cette liste CI. Ni suite générale, ni audit des blocs clos relancé.
+
+Chromium vierge, viewport **390 × 700 px**, horloge fixée au 11/12/2026 à 11:00 Paris ; requêtes hors serveur local bloquées. Quatorze lignes entièrement inventées : homonymes identiques à plusieurs dates, créneaux partagés entre plusieurs dossiers, statuts libérés, un dossier sans heure, un autre CMS, un RDV ancien, des types relance sans date de RDV, une indisponibilité, une date de relance absente et une date impossible. Horodatages ISO avec décalage et français conservés tels quels. L'absence de date de relance et le 31/11 sont exclus du ratio global. Lecture du vrai DOM après `beforeprint` pour terminer les animations. Recomptage indépendant par groupement des lignes brutes date/CMS/heure, priorité Réalisé, comparaison des instants ISO/français et recherche d'un autre dossier non libéré pour chaque défection, sans appel aux fonctions statistiques du produit. Le modèle a également été confronté à ce recomptage. Huit sélections réellement rendues : Tout / 1 mois / 3 mois / 6 mois, chacun avec tous les CMS puis avec le CMS FICTIF A.
+
+| Chiffre / sélection | Affiché | Recompté indépendamment | Écart |
+|---|---|---|---|
+| Relancés confirmés, les huit sélections | 5 / 10 (50 %) | 5 / 10 (50 %) | 0 |
+| Base créneaux, Tout et 6 mois, tous CMS | 6 | 6 | 0 |
+| Base créneaux, Tout / 3 mois / 6 mois, CMS FICTIF A ; 3 mois tous CMS | 5 | 5 | 0 |
+| Base créneaux, 1 mois, tous CMS et CMS FICTIF A | 4 | 4 | 0 |
+| Réalisé, Tout et 6 mois, tous CMS | 2 (33 %) | 2 / 6 (33 %) | 0 |
+| Confirmé, Tout et 6 mois, tous CMS | 2 (33 %) | 2 / 6 (33 %) | 0 |
+| Réalisé, sélections de base 5 | 2 (40 %) | 2 / 5 (40 %) | 0 |
+| Confirmé, sélections de base 5 | 1 (20 %) | 1 / 5 (20 %) | 0 |
+| Réalisé et Confirmé, base 4, chacun | 1 (25 %) | 1 / 4 (25 %) | 0 |
+| Annulé, hors 1 mois | 2 fiches ; 2 repris, 0 sans suite | 2 = 2 + 0 | 0 |
+| Annulé, 1 mois | 1 fiche ; 1 repris, 0 sans suite | 1 = 1 + 0 | 0 |
+| Pas de retour, toutes sélections | 2 fiches ; 1 repris, 1 sans suite | 2 = 1 + 1 | 0 |
+| Lapin, toutes sélections | 1 fiche ; 0 repris, 1 sans suite | 1 = 0 + 1 | 0 |
+| Excusé, toutes sélections | 1 fiche ; 0 repris, 0 sans suite, 1 sans heure | 1 = 0 + 0 + 1 | 0 |
+| Relances, Tout et 6 mois, tous CMS | 10 / 10 (100 %) | 10 dossiers / 10 | 0 |
+| Relances, sélections de base 5 | 9 / 9 (100 %) | 9 dossiers / 9 | 0 |
+| Relances, 1 mois | 7 / 7 (100 %) | 7 dossiers / 7 | 0 |
+| Cas séparé : deux défections sans heure | 0 créneau ; 2 dossiers exclus ; 1 Excusé et 1 Annulé, chacun « 1 sans heure » | 0 créneau ; 2 exclus ; ventilation identique | 0 |
+
+Le total de créneaux annoncé n'est pas la somme des nombres des lignes : Réalisé/Confirmé sont des créneaux, les quatre défections sont des fiches, conformément au choix livré. Les dossiers de RDV recomptés sont respectivement 10, 9 et 7 pour les bases de 6, 5 et 4 créneaux ; ils correspondent au dénominateur de la ligne Relances dans ce jeu. Le modèle partitionne respectivement ces bases en Réalisé/Confirmé/Pas de retour/Lapin = 2/2/1/1, 2/1/1/1, 1/1/1/1. La priorité Réalisé résiste à une annulation plus récente ; les mêmes noms sur des dates différentes ne fusionnent pas les créneaux. L'ancienne date française de Pas de retour n'évince pas le Confirmé ISO plus récent. La carte des statuts contient bien les deux lignes de relance ; son ratio global inclut le RDV de juillet d'un autre CMS et le dossier relancé sans date de RDV, même quand les sélecteurs les excluent du reste de la carte. Historique inchangé par les rendus ; zéro erreur JavaScript.
+
+Fenêtres : vraie demande d'import avec un JSON construit uniquement à partir des données fictives, aucune sauvegarde réelle. La boîte de confirmation dépasse sa zone visible : hauteur utile 616 px, contenu 714 px, overflow-y:auto. Après défilement, le bouton « Remplacer » a ses bornes verticales à 576,125 et 634,125 px dans le viewport de 700 px ; son centre est atteignable (elementFromPoint). Clic réel réussi : la fenêtre ferme et les 14 lignes fictives sont importées. Ce contrôle ne lit aucun jeton et ne contacte aucun dépôt de sauvegarde.
+
+Limites : téléphone physique, autres tailles, thème sombre, restauration réseau, archives annuelles et scénarios hors du delta non rejoués. Aucun export réel, capture réelle, donnée d’usager ou nom tiré d’une capture lu. Le contrôle des chiffres réels reste à faire dans l’application du propriétaire, chiffres seuls.
