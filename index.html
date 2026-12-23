@@ -5772,6 +5772,8 @@ function finirImportICS(texte,jour,lieu){
   S.icsImport=null;S.modal=null;renderModal();renderAgenda();
   if(n<0)showToast(importICSText.incoherent?MSG_INCOHERENT:'❌ Import annulé : enregistrement impossible, aucune donnée modifiée','err');
   else showToast(n>0?'✅ '+n+' RDV importés'+(jour?' (journée du '+jour.split('-').reverse().join('/')+')':''):'Aucun nouveau RDV trouvé');
+  var a=importICSText.ambigus||[];
+  if(n>0&&a.length)alert(a.length+' RDV à vérifier : l\u2019historique connaît plusieurs découpages nom/prénom pour ce nom. Aucun n\u2019a été choisi (nom laissé entier) et aucun téléphone n\u2019a été repris de l\u2019historique.\n\n'+a.join('\n'));
 }
 /* Champ « Démarche » avec suggestions à la frappe, même principe que l'onglet Générer (23/12/2026) : recherche dans les démarches, choix dans la liste,
    « ✏️ Autre (saisie libre) » ouvre un champ texte. st = fiche en cours de modification (demarche, selectedDemarche, demTouched) ; le stockage n'est écrit que si demTouched. */
@@ -5825,9 +5827,11 @@ function icsSplitNom(summary){
   if(i===0||i===t.length)return {nom:String(summary||'').trim(),prenom:''};
   return {nom:t.slice(0,i).join(' '),prenom:t.slice(i).join(' ')};
 }
+/* Numéro comparable : 06…, +33 6…, 0033 6… et +33 (0)6… sont le même (retest Codex du 23/12/2026). */
+function icsNormTel(x){return String(x||'').replace(/\(0\)/,'').replace(/[\s.\-()]/g,'').replace(/^(\+33|0033)0?/,'0');}
 function icsTelephone(desc){
   var m=String(desc||'').match(/(?:\+33|0033|0)[\s.\-]?[1-9](?:[\s.\-]?\d{2}){4}/);
-  return m?m[0].replace(/[\s.\-]/g,'').replace(/^(\+33|0033)/,'0'):'';
+  return m?icsNormTel(m[0]):'';
 }
 function icsDemarche(desc){
   /* Rapprochement avec la liste des démarches (23/12/2026), du plus sûr au plus large ; à chaque étape, UN SEUL candidat sinon on passe à la suite, puis vide.
@@ -5843,11 +5847,17 @@ function icsDemarche(desc){
 }
 function icsIdentite(summary,desc){
   var id=icsSplitNom(summary),tel=icsTelephone(desc),hist=S.history.filter(function(h){return h.msgType!=='indispo'&&h.nom;});
+  /* plusieurs découpages nom/prénom de l'historique pour ce même résumé : n'en choisir aucun, ne rien reprendre, et le signaler */
+  var coupes=[];hist.forEach(function(h){
+    if(!h.prenom||icsNorm(h.nom+' '+h.prenom)!==icsNorm(summary))return;
+    var c=icsNorm(h.nom)+'|'+icsNorm(h.prenom);if(coupes.indexOf(c)===-1)coupes.push(c);
+  });
+  if(coupes.length>1)return {nom:String(summary||'').trim(),prenom:'',telephone:tel,demarche:icsDemarche(desc),ambigu:true};
   if(!id.prenom){var m=hist.find(function(h){return h.prenom&&icsNorm(h.nom+' '+h.prenom)===icsNorm(summary);});if(m){id.nom=m.nom;id.prenom=m.prenom;}}
   if(!tel){
     var tels=[];hist.forEach(function(h){
       if(!h.telephone||icsNorm(h.nom)!==icsNorm(id.nom)||icsNorm(h.prenom)!==icsNorm(id.prenom))return;
-      var n=String(h.telephone).replace(/[\s.\-]/g,'');if(tels.indexOf(n)===-1)tels.push(n);
+      var n=icsNormTel(h.telephone);if(tels.indexOf(n)===-1)tels.push(n);
     });
     if(tels.length===1)tel=tels[0];
   }
@@ -5855,7 +5865,7 @@ function icsIdentite(summary,desc){
 }
 function importICSText(text,onlyDay,lieuDefaut){
   var events=text.split('BEGIN:VEVENT').slice(1);
-  var added=0;
+  var added=0,ambigus=[];
   var r=operationHistorique(function(){events.forEach(function(ev){
     ev=ev.replace(/\r?\n[ \t]/g,'');   /* lignes repliées de l'ICS (RFC 5545) : sans cela un e-mail ou un numéro coupé était tronqué */
     var get=function(k){var m=ev.match(new RegExp(k+'[^:]*:([^\\r\\n]+)'));return m?m[1].trim():'';};
@@ -5873,7 +5883,9 @@ function importICSText(text,onlyDay,lieuDefaut){
     if(dup)return;
     if(!addHistory({channel:'sms',msgType:'rdv',body:'',subject:'',civilite:'',prenom:ident.prenom,nom:ident.nom,telephone:ident.telephone,demarche:ident.demarche,commune:location,selectedCMS:'',date:dateStr,heure:heureStr,notes:desc,ts:tsParis()}))throw new Error('RDV refusé');
     added++;
+    if(ident.ambigu)ambigus.push(dateStr.split('-').reverse().join('/')+' '+heureStr+' · '+summary);
   });});
+  importICSText.ambigus=r.ok?ambigus:[];
   importICSText.incoherent=!!r.incoherent;
   return r.ok?added:-1;
 }

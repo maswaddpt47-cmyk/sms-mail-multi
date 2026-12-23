@@ -497,9 +497,20 @@ console.log('Fiches préparées OK.');
   const rc=vm.createContext({prep:m,wrap:nd('div'),el:nd,canaux:m.canaux});
   const deb=html.indexOf('  var canaux=prep.canaux;'),fin=html.indexOf('  var dm=reactiviteDernierMessage',deb);
   assert(deb>0&&fin>deb);vm.runInContext(html.slice(deb,fin),rc);
+  // Retest Codex du 23/12/2026 (1fa7afe), données fictives : les deux rapprochements d'identité de l'import ICS.
+  {const lire=historique=>{const c=vm.createContext({S:{history:historique,demarches:[]}});
+     ['icsNorm','icsSplitNom','icsNormTel','icsTelephone','icsDemarche','icsIdentite'].forEach(n=>vm.runInContext(section('function '+n+'(','\nfunction '),c));
+     return (resume,desc)=>({...c.icsIdentite(resume,desc)});};
+   const h=(nom,prenom,telephone)=>({msgType:'confirmation',nom,prenom,telephone});
+   // 1 : le même numéro écrit en national et en international ne fait qu'un numéro
+   assert.equal(lire([h('DU TEST','Alice','06 00 00 00 01'),h('DU TEST','Alice','+33 6 00 00 00 01'),h('DU TEST','Alice','0033600000001')])('DU TEST Alice','').telephone,'0600000001','ICS : 06… et +33 6… = même numéro');
+   // 2 : deux découpages de l'historique pour le même résumé → aucun choisi, aucun téléphone repris, dans les deux ordres
+   const deux=[h('DU TEST','ALICE','0600000001'),h('DU','TEST ALICE','0600000002')];
+   [deux,[...deux].reverse()].forEach(liste=>{const r=lire(liste)('DU TEST ALICE','');
+     assert.deepEqual([r.nom,r.prenom,r.telephone,r.ambigu],['DU TEST ALICE','','',true],'ICS : découpage nom/prénom ambigu');});}
   // D1 (contradiction de Claude) : RDV importés sans message — vraie fonction importICSText, addHistory et tsParis simulés.
   {const ic=vm.createContext({Date,S:{history:[]},tsParis:()=>'2026-07-15T10:00:00+02:00',operationHistorique:fn=>{fn();return {ok:true};},addHistory:function(item){ic.S.history.unshift(item);return true;}});
-   ['icsNorm','icsSplitNom','icsTelephone','icsDemarche','icsIdentite','importICSText'].forEach(n=>vm.runInContext(section('function '+n+'(','\nfunction '),ic));   // 23/12 : l'import lit nom, téléphone et démarche par des fonctions dédiées
+   ['icsNorm','icsSplitNom','icsNormTel','icsTelephone','icsDemarche','icsIdentite','importICSText'].forEach(n=>vm.runInContext(section('function '+n+'(','\nfunction '),ic));   // 23/12 : l'import lit nom, téléphone et démarche par des fonctions dédiées
    assert.equal(ic.importICSText('BEGIN:VEVENT\r\nDTSTART:20260720T093000\r\nSUMMARY:FICTIF ICS\r\nLOCATION:A\r\nEND:VEVENT'),1);
    const imp=ic.S.history[0];assert.equal(imp.body,'');assert.equal(imp.msgType,'rdv');
    const plan=f('planning','',{body:''});   // import du planning : corps et date vides

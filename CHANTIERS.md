@@ -179,6 +179,8 @@ Fenêtres : vraie demande d'import avec un JSON construit uniquement à partir d
 
 Limites : téléphone physique, autres tailles, thème sombre, restauration réseau, archives annuelles et scénarios hors du delta non rejoués. Aucun export réel, capture réelle, donnée d’usager ou nom tiré d’une capture lu. Le contrôle des chiffres réels reste à faire dans l’application du propriétaire, chiffres seuls.
 
+**Suite au retest ci-dessous (23/12/2026)** : les deux défauts sont corrigés dans `multi` — téléphones comparés après normalisation (`icsNormTel` : 06…, +33 6…, 0033 6…, +33 (0)6…) ; plusieurs découpages nom/prénom dans l'historique = aucun choisi, nom laissé entier, pas de téléphone repris de l'historique, fenêtre « RDV à vérifier » après l'import. Deux tests dans `check-stats-rdv.js`, en échec sur `1fa7afe`, réussis après ; 13 scripts en UTC et Europe/Paris réussis. Fenêtre non vue à l'écran, pas de retest Codex. Non porté au solo (gelé), qui garde les deux défauts.
+
 ## Retest du 23/12/2026 — import ICS de l'Agenda
 Version testée : 1fa7afebc7a515cd8ff2ae5519b8f03d47dbb785
 Données : fictives
