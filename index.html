@@ -8332,13 +8332,30 @@ function renderAgendaRdvDialog(overlay,box){
       var input=el('input',{type:type||'text',value:edit[key]||'',onInput:function(event){edit[key]=event.target.value;}});
       var wrapper=field('ag-rdv-edit-'+key,label,input);if(wide)wrapper.classList.add('ui-rdv-field-wide');form.appendChild(wrapper);return input;
     }
+    /* Démarche : liste des démarches + « Autre » (texte libre), comme l'onglet Générer (23/12/2026). Les champs de stockage ne changent que si l'utilisateur touche à ce champ. */
+    function demarcheField(){
+      var liste=S.demarches||[],cur=liste.find(function(d){return icsNorm(d.nom)===icsNorm(edit.demarche);});
+      var sel=el('select',{onChange:function(event){
+        var v=event.target.value;edit.demTouched=true;
+        if(v==='__autre__'){edit.selectedDemarche='__autre__';edit.demarche=autre.value;autreW.style.display='';}
+        else if(v===''){edit.selectedDemarche='';edit.demarche='';autreW.style.display='none';}
+        else{var d=liste.find(function(x){return String(x.id)===v;});edit.selectedDemarche=v;edit.demarche=d?d.nom:'';autreW.style.display='none';}
+      }});
+      sel.appendChild(el('option',{value:''},'— Aucune —'));
+      liste.forEach(function(d){sel.appendChild(el('option',{value:String(d.id)},d.nom));});
+      sel.appendChild(el('option',{value:'__autre__'},'✏️ Autre…'));
+      sel.value=cur?String(cur.id):(edit.demarche?'__autre__':'');
+      var autre=el('input',{type:'text',placeholder:'Préciser la démarche…',value:cur?'':(edit.demarche||''),onInput:function(event){edit.demTouched=true;edit.selectedDemarche='__autre__';edit.demarche=event.target.value;}});
+      var w=field('ag-rdv-edit-demarche','Démarche',sel);w.classList.add('ui-rdv-field-wide');form.appendChild(w);
+      var autreW=field('ag-rdv-edit-demarche-autre','Autre démarche',autre);autreW.classList.add('ui-rdv-field-wide');autreW.style.display=sel.value==='__autre__'?'':'none';form.appendChild(autreW);
+    }
     var civ=el('select',{onChange:function(event){edit.civilite=event.target.value;}});[['','—'],['M.','M.'],['Mme','Mme']].forEach(function(option){civ.appendChild(el('option',{value:option[0]},option[1]));});civ.value=edit.civilite||'';
     form.appendChild(field('ag-rdv-edit-civilite','Civilité',civ));editInput('prenom','Prénom');editInput('nom','Nom *');editInput('telephone','Téléphone','tel');
     var cmsSel=el('select',{onChange:function(event){edit.commune=event.target.value;}});
     var cmsNoms=S.secteurs.slice();if(edit.commune&&cmsNoms.indexOf(edit.commune)===-1)cmsNoms.push(edit.commune);
     cmsNoms.forEach(function(nom){cmsSel.appendChild(el('option',{value:nom},nom));});cmsSel.value=edit.commune||'';
     var cmsField=field('ag-rdv-edit-commune','CMS *',cmsSel);cmsField.classList.add('ui-rdv-field-wide');form.appendChild(cmsField);
-    editInput('date','Date du RDV *','date');editInput('heure','Heure *','time');editInput('demarche','Démarche','text',true);editInput('dateReception','Réception de la demande','date',true);if(edit.receptionReprise&&!edit.dateReception){form.appendChild(el('p',{class:'ui-rdv-help ui-rdv-field-wide ui-reception-reprise'},'Ancienne date du message : '+formatDate(edit.receptionReprise)+' — à confirmer comme réception.'));form.appendChild(action('ag-rdv-confirm-reception','Confirmer cette date','',function(){edit.dateReception=edit.receptionReprise;renderModal();}));}   /* AG-022 */editInput('dateDemande','Date du message / proposition (suivi)','date',true);
+    editInput('date','Date du RDV *','date');editInput('heure','Heure *','time');demarcheField();editInput('dateReception','Réception de la demande','date',true);if(edit.receptionReprise&&!edit.dateReception){form.appendChild(el('p',{class:'ui-rdv-help ui-rdv-field-wide ui-reception-reprise'},'Ancienne date du message : '+formatDate(edit.receptionReprise)+' — à confirmer comme réception.'));form.appendChild(action('ag-rdv-confirm-reception','Confirmer cette date','',function(){edit.dateReception=edit.receptionReprise;renderModal();}));}   /* AG-022 */editInput('dateDemande','Date du message / proposition (suivi)','date',true);
     var notes=el('textarea',{rows:3,onInput:function(event){edit.notes=event.target.value;}});notes.value=edit.notes||'';
     var noteField=field('ag-rdv-edit-notes','Notes',notes);noteField.classList.add('ui-rdv-field-wide');form.appendChild(noteField);body.appendChild(form);
     body.appendChild(el('p',{class:'ui-rdv-help'},"Selon le RGPD, évitez d'y saisir des informations de santé ou autres données sensibles."));
@@ -8353,7 +8370,8 @@ function renderAgendaRdvDialog(overlay,box){
       }
       var cmsKeyNew=cmsKey(edit.commune),cmsNew=edit.commune!==commune?S.cmsList.find(function(c){var cn=cmsKey(c.nom);return cn===cmsKeyNew||cmsKeyNew.indexOf(cn)!==-1||cn.indexOf(cmsKeyNew)!==-1;}):null;
       var cmsPatch={commune:edit.commune};if(edit.commune!==commune)cmsPatch.selectedCMS=cmsNew?String(cmsNew.id):'';
-      var saved=null,patch=Object.assign(cmsPatch,{civilite:edit.civilite,prenom:edit.prenom,nom:edit.nom,telephone:edit.telephone,date:edit.date,heure:edit.heure,dateDemande:edit.dateDemande,dateReception:edit.dateReception,demarche:edit.demarche,demarcheAutre:t.selectedDemarche==='__autre__'?edit.demarche:(t.demarcheAutre?edit.demarche:''),notes:edit.notes});
+      var saved=null,patch=Object.assign(cmsPatch,{civilite:edit.civilite,prenom:edit.prenom,nom:edit.nom,telephone:edit.telephone,date:edit.date,heure:edit.heure,dateDemande:edit.dateDemande,dateReception:edit.dateReception,demarche:edit.demarche,demarcheAutre:edit.demTouched?(edit.selectedDemarche==='__autre__'?edit.demarche:''):(t.selectedDemarche==='__autre__'?edit.demarche:(t.demarcheAutre?edit.demarche:'')),notes:edit.notes});
+      if(edit.demTouched)patch.selectedDemarche=edit.selectedDemarche;   /* liste ou « Autre » : même représentation qu'à la génération */
       if((edit.dateReception||'')===(edit.dateReceptionInit||''))delete patch.dateReception;   /* AG-022 : champ intact = réception non réécrite (ni confirmée, ni vidée) */
       /* modification et journée cible ensemble (4e amendement de Codex, 31/10) */
       var op=enregistrerDeplacement(owner,function(){return update(patch);});saved=op.valeur;
