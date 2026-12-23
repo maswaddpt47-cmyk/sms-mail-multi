@@ -4,6 +4,8 @@
 
 ## Chantiers ouverts
 
+- **Import ICS de l'Agenda : une seule journée au choix** (23/12/2026, demande de l'utilisateur, `13e9571`, déploiement ✅) : si le fichier couvre plusieurs jours, un écran propose « Tout le fichier » ou une date ; un seul jour : import direct comme avant. Pas de bloc AGORA : le compteur « N RDV importés » garde sa définition (lignes ajoutées), seul le périmètre lu change ; se défait en un commit. Testé : syntaxe + harnais Node sur ICS fictif (3 jours : 2 / 4 / 0 importés), **non vu à l'écran**. Hors périmètre, non vérifié : l'import ICS de l'Agenda dédoublonne sur date + heure et traite un lieu absent comme compatible avec tous (comportement antérieur inchangé).
+
 - **Transition des collègues du solo `SMS-mail` vers `multi`** (10/12/2026, à faire à la réunion, par l'utilisateur) : ils n'utilisent que la génération de messages. Constats lus dans le code, **non testés à l'écran** : mêmes clés de stockage pour modèles perso, variables, CMS, démarches, secteurs, mandats et jeton GitHub (`ess-custom-tpl`, `ess-gh-token`…) → retrouvés dans le même navigateur ; historique, agenda et orientations rangés par profil dans `multi` (`ess-<profil>-history`…) → export JSON du solo puis import dans `multi` (la vérification d'import accepte les mêmes champs ; fiches sans identifiant marquées « non réconciliées »). Test à faire devant eux : `multi` dans le même navigateur, onglet Modèles. Sauvegardes : `sms-mail-backups` n'a que 8 fichiers (18 au 28/09/2026), aucune depuis ; le solo n'affiche aucune date de dernière sauvegarde et ses échecs sont silencieux (cause non établie, jeton expiré possible) → jeton à vérifier ou recoller chez chacun.
 
 
