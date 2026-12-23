@@ -499,7 +499,7 @@ console.log('Fiches préparées OK.');
   assert(deb>0&&fin>deb);vm.runInContext(html.slice(deb,fin),rc);
   // D1 (contradiction de Claude) : RDV importés sans message — vraie fonction importICSText, addHistory et tsParis simulés.
   {const ic=vm.createContext({Date,S:{history:[]},tsParis:()=>'2026-07-15T10:00:00+02:00',operationHistorique:fn=>{fn();return {ok:true};},addHistory:function(item){ic.S.history.unshift(item);return true;}});
-   vm.runInContext(section('function importICSText(','\nfunction '),ic);
+   ['icsNorm','icsSplitNom','icsTelephone','icsDemarche','icsIdentite','importICSText'].forEach(n=>vm.runInContext(section('function '+n+'(','\nfunction '),ic));   // 23/12 : l'import lit nom, téléphone et démarche par des fonctions dédiées
    assert.equal(ic.importICSText('BEGIN:VEVENT\r\nDTSTART:20260720T093000\r\nSUMMARY:FICTIF ICS\r\nLOCATION:A\r\nEND:VEVENT'),1);
    const imp=ic.S.history[0];assert.equal(imp.body,'');assert.equal(imp.msgType,'rdv');
    const plan=f('planning','',{body:''});   // import du planning : corps et date vides
