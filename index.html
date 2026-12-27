@@ -8809,7 +8809,7 @@ function renderModal(){
       box.appendChild(el('p',{style:"font-size:13px;color:var(--c-dim);margin:0 0 8px;"},'Le fichier contient '+iiTotal+' événement(s) sur '+iiJours.length+' jours. Que voulez-vous importer ?'));
       var iiSel=el('select',{'aria-label':'Journée à importer',style:"width:100%;font-family:inherit;font-size:13px;padding:10px;border-radius:10px;border:1.5px solid var(--c-border-in);background:var(--c-card);color:var(--c-dim);box-sizing:border-box;"});
       iiSel.appendChild(el('option',{value:''},'Tout le fichier ('+iiTotal+' événements)'));
-      iiJours.forEach(function(d){iiSel.appendChild(el('option',{value:d,selected:d===ii.day},d.split('-').reverse().join('/')+' ('+ii.jours[d]+' événement'+(ii.jours[d]>1?'s':'')+')'));});
+      iiJours.forEach(function(d){iiSel.appendChild(el('option',{value:d,selected:d===ii.day},JOURS_FR[new Date(d+'T12:00:00').getDay()]+' '+d.split('-').reverse().join('/')+' ('+ii.jours[d]+' événement'+(ii.jours[d]>1?'s':'')+')'));});
       iiSel.addEventListener('change',function(){ii.day=this.value;});
       box.appendChild(iiSel);
       var iiSL=Object.keys(ii.sansLieu||{}).reduce(function(t,d){return t+ii.sansLieu[d];},0);
