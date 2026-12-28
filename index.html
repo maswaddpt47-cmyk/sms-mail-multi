@@ -3004,7 +3004,18 @@ function renderCalendar(){
   var generation=_generationProfil,pidCalendrier=S.activeProfile,fige=contexteFige();
   CalendarICS.render(pane,{profileId:S.activeProfile,agenda:function(){return contexteIntact(fige)?rdvsPourCalendrier():[];},openFiche:function(id){return ouvrirFicheDepuisCalendrier(fige,id);},currentProfile:function(){return generation===_generationProfil&&!_chargementEchoue?S.activeProfile:null;},storage:localStorage,noteVersion:noterVersion,write:function(k,v){var ok=lsSet(k,v);if(ok)maybeAutoBackupProfile(pidCalendrier);return ok;},notify:showToast});   /* AG-032 (R2) : écriture réussie → sauvegarde automatique du profil */
 }
+/* Adresse restée vide alors que le CMS est choisi (fiche reprise, RDV importé, formulaire restauré) : la remplir ; nom exact d'abord.
+   Une adresse déjà choisie n'est jamais remplacée. */
+function completerAdresseCMS(){
+  if(!S.commune||S.selectedCMS)return false;
+  function n(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+  var v=n(S.commune),liste=S.cmsList||[];
+  var c=liste.find(function(x){return n(x.nom)===v;})||liste.find(function(x){var m=n(x.nom);return m&&(v.indexOf(m)!==-1||m.indexOf(v)!==-1);});
+  if(!c)return false;
+  S.selectedCMS=String(c.id);return true;
+}
 function renderGenerate(){
+  if(completerAdresseCMS())regen();
   var previousSettings=document.getElementById('message-settings');
   if(previousSettings)S.uiMessageSettingsOpen=previousSettings.open;
   var pane=document.getElementById('pane-generate');clear(pane);
