@@ -38,9 +38,10 @@ const CODE=[
 function stockage(){
   const m=new Map(),s={panne:null,lecturePanne:null,perte:null,ecritures:0};
   s.getItem=k=>{if(s.lecturePanne&&s.lecturePanne(k))throw new Error('SecurityError');if(s.lectureFausse&&s.lectureFausse(k))return '"relecture faussée"';return m.has(k)?m.get(k):null;};
-  s.setItem=(k,v)=>{s.ecritures++;if(s.panne&&s.panne(k,s.ecritures))throw new Error('QuotaExceededError');if(s.perte&&s.perte(k))return;m.set(k,String(v));};
+  s.setItem=(k,v)=>{if(k==='ess-journal'){m.set(k,String(v));return;}   /* AG-046 : journal de diagnostic, hors données : ni compté ni comparé */
+    s.ecritures++;if(s.panne&&s.panne(k,s.ecritures))throw new Error('QuotaExceededError');if(s.perte&&s.perte(k))return;m.set(k,String(v));};
   s.removeItem=k=>{m.delete(k);};   /* une suppression libère de la place : pas d'erreur de quota (comme un navigateur) */
-  s.etat=()=>JSON.stringify([...m.entries()].sort());
+  s.etat=()=>JSON.stringify([...m.entries()].filter(e=>e[0]!=='ess-journal').sort());
   return s;
 }
 function charger(){

@@ -1212,12 +1212,37 @@ function contexteFige(){return {profil:S.activeProfile,gen:_generationProfil};}
 function contexteIntact(c){return !!c&&c.profil===S.activeProfile&&c.gen===_generationProfil&&!_chargementEchoue;}
 function refusContexte(quoi){showToast('⚠️ Profil changé pendant '+quoi+' : rien n\'a été enregistré. Relancez depuis le bon profil.','warn');}
 var _clesIllisibles={};
+/* AG-046 (28/12/2026) : journal de diagnostic des disparitions — des NOMBRES seulement, aucun nom. Une ligne à l'ouverture et à chaque
+   changement de ces nombres. Clé jetable « ess-journal », hors exports et sauvegardes ; une panne du journal ne gêne jamais l'application. */
+var _journalOnglet=Math.random().toString(36).slice(2,6),_journalVus={};
+function journaliser(k,brut,evenement){
+  try{
+    var m=/^ess-(.+)-history$/.exec(k);if(!m)return;
+    var h=brut===null||brut===undefined?[]:JSON.parse(brut),e={t:new Date().toISOString(),p:m[1],o:_journalOnglet,e:evenement||'',n:0,b:0,c:0,d:0};
+    h.forEach(function(x){if(x.msgType==='indispo'){e.b++;return;}e.n++;if(x.civilite)e.c++;if(x.demarche||x.selectedDemarche)e.d++;});
+    var j=JSON.parse(localStorage.getItem('ess-journal')||'[]'),avant=null;
+    for(var i=j.length-1;i>=0&&!avant;i--)if(j[i].p===e.p)avant=j[i];
+    if(brut===undefined&&avant){e.n=avant.n;e.b=avant.b;e.c=avant.c;e.d=avant.d;}
+    if(!e.e){
+      if(!_journalVus[e.p])e.e='ouverture';
+      else if(avant&&avant.n===e.n&&avant.b===e.b&&avant.c===e.c&&avant.d===e.d)return;
+      else e.e='changement';
+    }
+    _journalVus[e.p]=true;j.push(e);
+    localStorage.setItem('ess-journal',JSON.stringify(j.slice(-300)));
+  }catch(err){}
+}
+function texteJournal(){
+  var j=[];try{j=JSON.parse(localStorage.getItem('ess-journal')||'[]');}catch(e){}
+  if(!j.length)return 'Journal vide.';
+  return j.slice(-100).reverse().map(function(e){return new Date(e.t).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})+' · '+e.p+' · onglet '+e.o+' · '+e.e+' · '+e.n+' fiches, '+e.b+' blocages, '+e.c+' civilités, '+e.d+' démarches';}).join('\n');
+}
 /* P01 (vérification de clôture de Codex) : deux onglets sur le même profil. Chaque onglet retient la dernière valeur brute
    qu'il a lue ou écrite de chaque donnée suivie ; lsSet refuse d'écrire si le stockage a changé entre-temps (autre onglet),
    recharge la mémoire depuis le stockage et demande de refaire l'action : aucun onglet n'écrase les modifications d'un autre. */
 var _versionLue={};
 function cleSuivie(k){return Object.prototype.hasOwnProperty.call(CLES_REGLAGES,k)||/^ess-[^-]+-(history|permanences|orientations|yearly-stats|calendar-ics-v1|calendar-stages-v1)$/.test(k);}
-function noterVersion(k,brut){if(cleSuivie(k))_versionLue[k]=brut;}
+function noterVersion(k,brut){if(cleSuivie(k)){_versionLue[k]=brut;journaliser(k,brut);}}
 function lireDonnee(k,defaut){
   var v;try{v=localStorage.getItem(k);}catch(e){_clesIllisibles[k]=true;return defaut;}
   noterVersion(k,v);
@@ -1239,6 +1264,7 @@ function lsSet(k,v){
     if(!conflit)_stockageEnEchec=true;
     if(!_echecEcritureRecent){_echecEcritureRecent=true;setTimeout(function(){_echecEcritureRecent=false;},0);}
     realignerDepuisStockage([k]);
+    journaliser(k,undefined,conflit?'refusé (autre onglet)':'refusé (échec d’écriture)');   /* sans relire l'historique */
     S.saveStatus=conflit?'⚠️ Modifié dans un autre onglet : affichage mis à jour, refaites votre action':'⚠️ Enregistrement impossible : rechargez la page et exportez vos données';try{renderHeader();}catch(e2){}
     showToast(_chargementEchoue&&!conflit?'⚠️ Chargement du profil interrompu : rien n\'a été enregistré. Rechargez la page.':conflit?'⚠️ Ces données ont été modifiées dans un autre onglet : rien n\'a été écrasé, l\'affichage est à jour. Refaites votre dernière action.':_clesIllisibles[k]?'⚠️ Données illisibles au chargement : rien n\'a été écrasé. Rechargez la page avant de saisir.':'⚠️ Stockage plein. Exportez vos données !','warn');
     return false;
@@ -8547,6 +8573,9 @@ function renderModal(){
     box.appendChild(header('💾 Gestion des données'));
     box.appendChild(ligneVersion());
     box.appendChild(blocPreferencesReprise());
+    var journalZone=el('pre',{style:"display:none;max-height:40vh;overflow:auto;font-size:11px;line-height:1.6;white-space:pre-wrap;margin:0;padding:8px;border:1px solid var(--c-border);border-radius:9px;"});
+    box.appendChild(el('button',{class:'gx-press',id:'journal-enregistrements',style:"cursor:pointer;width:100%;font-family:inherit;border:1px solid var(--c-border);background:var(--c-card);color:var(--c-dim);font-weight:700;font-size:13px;padding:11px 14px;border-radius:11px;text-align:left;",onClick:function(){journalZone.textContent=texteJournal();journalZone.style.display=journalZone.style.display==='none'?'block':'none';}},'🩺 Journal des enregistrements (nombres seulement)'));
+    box.appendChild(journalZone);
     function dataBtn(label,bg,color,border,cb){return el('button',{class:'gx-press',style:"cursor:pointer;width:100%;font-family:inherit;border:"+(border||'none')+";background:"+bg+";color:"+color+";font-weight:700;font-size:13px;padding:11px 14px;border-radius:11px;text-align:left;",onClick:cb},label);}
     /* GitHub */
     box.appendChild(el('div',{style:"font-size:11px;font-weight:700;color:var(--c-muted);letter-spacing:.04em;"},'GITHUB'));

@@ -516,6 +516,18 @@ console.log('Fiches préparées OK.');
    assert.deepEqual(lire({demarche:'Hors liste'}),['__autre__','Hors liste'],'reprise : hors liste');
    assert.deepEqual(lire({selectedDemarche:'__autre__',demarcheAutre:'Libre'}),['__autre__','Libre'],'reprise : Autre');
    assert.deepEqual(lire({}),['',''],'reprise : sans démarche, rien de repris du dossier précédent');}
+  // AG-046 : journal de diagnostic, données fictives.
+  {const m=new Map();let panne=false;const c=vm.createContext({localStorage:{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{if(panne)throw new Error('quota');m.set(k,v);}}});
+   vm.runInContext(section('var _journalOnglet','\nfunction texteJournal('),c);
+   const f=(civ,bloc)=>JSON.stringify([{msgType:'rdv',nom:'DU TEST',civilite:civ,demarche:'D'},...(bloc?[{msgType:'indispo',nom:'Indisponible'}]:[])]);
+   const lignes=()=>JSON.parse(m.get('ess-journal')||'[]');
+   c.journaliser('ess-michel-history',f('M.',true));c.journaliser('ess-michel-history',f('M.',true));
+   assert.equal(lignes().length,1,'journal : pas de ligne sans changement');
+   c.journaliser('ess-michel-history',f('',false));
+   assert.deepEqual(lignes().map(e=>[e.e,e.n,e.b,e.c,e.d]),[['ouverture',1,1,1,1],['changement',1,0,0,1]],'journal : perte visible');
+   c.journaliser('ess-cms','[]');assert.equal(lignes().length,2,'journal : historique seulement');
+   assert(!m.get('ess-journal').includes('DU TEST'),'journal : aucun nom');
+   panne=true;c.journaliser('ess-michel-history',f('M.',true));}
   // D1 (contradiction de Claude) : RDV importés sans message — vraie fonction importICSText, addHistory et tsParis simulés.
   {const ic=vm.createContext({Date,S:{history:[]},tsParis:()=>'2026-07-15T10:00:00+02:00',operationHistorique:fn=>{fn();return {ok:true};},addHistory:function(item){ic.S.history.unshift(item);return true;}});
    ['icsNorm','icsSplitNom','icsNormTel','icsTelephone','icsDemarche','icsIdentite','importICSText'].forEach(n=>vm.runInContext(section('function '+n+'(','\nfunction '),ic));   // 23/12 : l'import lit nom, téléphone et démarche par des fonctions dédiées
