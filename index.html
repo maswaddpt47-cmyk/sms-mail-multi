@@ -2775,7 +2775,7 @@ function chargerDemarcheDeFiche(h){
 function reuseHistItem(h){
   S.civilite=h.civilite||"";S.prenom=h.prenom||"";S.nom=h.nom||"";S.telephone=h.telephone||"";
   S.commune=h.commune||"";S.selectedCMS=h.selectedCMS||"";
-  S.channel=h.channel||"sms";S.msgType=h.msgType||"proposition";
+  S.channel=h.channel||"sms";S.msgType=h.msgType&&h.msgType!=="rdv"?h.msgType:"proposition";   /* « rdv » (import ICS) n'a aucun modèle : le message restait vide */
   chargerDemarcheDeFiche(h);
   S.dateReception="";S.receptionReprise="";S.receptionSource=null;
   /* 23/11/2026 (demande de l'utilisateur) : comme depuis une orientation, le prochain créneau libre du CMS est proposé,
@@ -2804,7 +2804,7 @@ function openHistInGen(h){
   S.orientationSource=null;   /* AG-033 : une fiche rouverte ne se lie à aucune orientation */
   S.civilite=h.civilite||"";S.prenom=h.prenom||"";S.nom=h.nom||"";S.telephone=h.telephone||"";
   S.commune=h.commune||"";S.selectedCMS=h.selectedCMS||"";
-  S.channel=h.channel||"sms";S.msgType=h.msgType||"proposition";
+  S.channel=h.channel||"sms";S.msgType=h.msgType&&h.msgType!=="rdv"?h.msgType:"proposition";   /* « rdv » (import ICS) n'a aucun modèle : le message restait vide */
   chargerDemarcheDeFiche(h);
   S.date=h.date||"";S.heure=h.heure||"";S.dateReception=receptionChampInitial(h);S.receptionReprise=etatReception(h).reprise;S.receptionSource=sourceReception(h);   /* AG-022 : reprise à confirmer, jamais préremplie ; R1/R2 : état brut gardé */
   S.dateDemande=h.dateDemande||jourParis();
