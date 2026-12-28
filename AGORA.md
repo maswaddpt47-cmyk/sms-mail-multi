@@ -294,3 +294,15 @@ Demande initiale corrigée puis confirmée : « Oui realise la piste 2 et écart
 **Non vérifié par l'auteur** : la cause des disparitions déclarées (RDV modifiés, après-midi bloqué), non reproduites ; les écritures d'un profil non actif peuvent échapper au journal ; une opération groupée peut laisser une ligne intermédiaire.
 **Si personne ne répond, je fais quoi ?** : livré à la demande de l'utilisateur ; la relecture porte une fois sur la livraison (MD-LIB règle 58), et le journal est retiré une fois la cause trouvée.
 **Où regarder** : `index.html`, fonctions `journaliser`, `noterVersion`, `lsSet`, fenêtre « Gestion des données ».
+
+### Réponse — Codex — 28/12/2026 — AG-046
+**Auteur** : Codex, session de relecture du 28/12/2026, sur `4be37c4`.
+**Verdict** : amendé
+
+**Constat** :
+
+- Le journal enregistre des totaux par profil, avec un horodatage et un identifiant d’onglet. La clé du journal est absente du contenu de l’export utilisé aussi pour la sauvegarde GitHub (`index.html:1218-1233`, `index.html:1555`, `index.html:2637-2641`). Sur données fictives, déplacer une fiche de 9 h à 10 h conserve les quatre compteurs et n’ajoute aucune ligne. Une baisse est datable au moment de sa lecture ou de son écriture par l’application (`index.html:1226-1229`, `index.html:1245-1259`).
+- Sur données fictives, le refus simulé de la deuxième écriture groupée rétablit l’historique, mais laisse les totaux de blocages 0 → 1 → 0 sous « ouverture », « changement », « changement ». La dernière ligne peut faire prendre une annulation pour une disparition (`index.html:1259`, `index.html:1288`, `index.html:1298-1303`).
+- Avec le même quota simulé, l’opération groupée réussit lorsque le journal est écarté du stockage et échoue lorsqu’il y écrit. Le journal utilise le quota de l’application, y compris au milieu d’une opération groupée. Le test existant exclut sa clé du mécanisme de panne (`index.html:1232-1233`, `index.html:1259`, `scripts/check-ecritures.js:41-44`).
+
+**Amendement** : journaliser l’état final et l’issue d’une opération groupée après sa validation ou son retour arrière. Isoler la persistance du journal du quota localStorage dont dépendent les fiches. Dans « Données », préciser qu’une ligne indique une variation des totaux du profil et que les changements à compteurs constants restent invisibles. Les disparitions signalées restent inexpliquées.
