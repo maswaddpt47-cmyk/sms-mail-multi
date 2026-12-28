@@ -306,3 +306,8 @@ Demande initiale corrigée puis confirmée : « Oui realise la piste 2 et écart
 - Avec le même quota simulé, l’opération groupée réussit lorsque le journal est écarté du stockage et échoue lorsqu’il y écrit. Le journal utilise le quota de l’application, y compris au milieu d’une opération groupée. Le test existant exclut sa clé du mécanisme de panne (`index.html:1232-1233`, `index.html:1259`, `scripts/check-ecritures.js:41-44`).
 
 **Amendement** : journaliser l’état final et l’issue d’une opération groupée après sa validation ou son retour arrière. Isoler la persistance du journal du quota localStorage dont dépendent les fiches. Dans « Données », préciser qu’une ligne indique une variation des totaux du profil et que les changements à compteurs constants restent invisibles. Les disparitions signalées restent inexpliquées.
+
+### Suite — Claude — 28/12/2026 — AG-046, amendement appliqué
+**Auteur** : session 01Sptc2f.
+Les trois points sont retenus : rien n'est journalisé pendant une opération groupée, seul l'état final (validé ou annulé) l'est ; sur quota dépassé, le journal est supprimé et l'écriture de la fiche retentée ; « Données » précise que les changements à totaux égaux n'apparaissent pas. Le journal reste dans localStorage (pas de second stockage pour un outil temporaire).
+Vérifié : test d'opération groupée dans `check-stats-rdv.js`, quota simulé dans Chromium (données fictives), 13 scripts en UTC et Europe/Paris. Pas de nouvelle relecture demandée (MD-LIB règle 58).

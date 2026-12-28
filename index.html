@@ -1232,6 +1232,11 @@ function journaliser(k,brut,evenement){
     localStorage.setItem('ess-journal',JSON.stringify(j.slice(-300)));
   }catch(err){}
 }
+/* AG-046, amendement de Codex : pendant une opération groupée, rien n'est journalisé ; seul l'état final (validé ou annulé) l'est. */
+function journaliserFinOperation(cles){
+  if(_ecrituresGroupees)return;
+  cles.forEach(function(k){if(Object.prototype.hasOwnProperty.call(_versionLue,k))journaliser(k,_versionLue[k]);});
+}
 function texteJournal(){
   var j=[];try{j=JSON.parse(localStorage.getItem('ess-journal')||'[]');}catch(e){}
   if(!j.length)return 'Journal vide.';
@@ -1242,7 +1247,7 @@ function texteJournal(){
    recharge la mémoire depuis le stockage et demande de refaire l'action : aucun onglet n'écrase les modifications d'un autre. */
 var _versionLue={};
 function cleSuivie(k){return Object.prototype.hasOwnProperty.call(CLES_REGLAGES,k)||/^ess-[^-]+-(history|permanences|orientations|yearly-stats|calendar-ics-v1|calendar-stages-v1)$/.test(k);}
-function noterVersion(k,brut){if(cleSuivie(k)){_versionLue[k]=brut;journaliser(k,brut);}}
+function noterVersion(k,brut){if(cleSuivie(k)){_versionLue[k]=brut;if(!_ecrituresGroupees)journaliser(k,brut);}}
 function lireDonnee(k,defaut){
   var v;try{v=localStorage.getItem(k);}catch(e){_clesIllisibles[k]=true;return defaut;}
   noterVersion(k,v);
@@ -1256,7 +1261,11 @@ function lsSet(k,v){
   var conflit=false;
   try{if(_clesIllisibles[k]||(_chargementEchoue&&cleSuivie(k)))throw new Error('illisible au chargement');
     if(Object.prototype.hasOwnProperty.call(_versionLue,k)&&localStorage.getItem(k)!==_versionLue[k]){conflit=true;throw new Error('modifié dans un autre onglet');}
-    var txt=JSON.stringify(v);localStorage.setItem(k,txt);_tentative[k]=txt;if(localStorage.getItem(k)!==txt)throw new Error('relecture');noterVersion(k,txt);return true;}
+    var txt=JSON.stringify(v);
+    try{localStorage.setItem(k,txt);}catch(q){   /* AG-046 : le journal ne prend jamais la place d'une fiche */
+      if(!q||(q.name!=='QuotaExceededError'&&q.code!==22)||localStorage.getItem('ess-journal')===null)throw q;
+      localStorage.removeItem('ess-journal');localStorage.setItem(k,txt);}
+    _tentative[k]=txt;if(localStorage.getItem(k)!==txt)throw new Error('relecture');noterVersion(k,txt);return true;}
   catch(e){
     _echecsEcriture++;
     /* R2 : un conflit entre onglets n'est pas une panne de stockage : la mémoire est réalignée juste après, les sauvegardes
@@ -1304,7 +1313,7 @@ function ecrireTout(paires){
       }
     }
     return true;
-  }finally{_ecrituresGroupees--;}
+  }finally{_ecrituresGroupees--;journaliserFinOperation(cles);}
 }
 var MSG_INCOHERENT='⚠️ Enregistrement interrompu et retour en arrière incomplet : certaines données ont pu changer. Rechargez la page, vérifiez vos données et exportez une sauvegarde.';
 /* Opération en tout ou rien sur l'historique et les journées d'un profil (actif par défaut) : fn() modifie l'historique et
@@ -1323,11 +1332,12 @@ function operationHistorique(fn,pid,clesSup){
   _ecrituresGroupees++;
   try{valeur=fn();ok=_echecsEcriture===echecsAvant&&(!actif||(lsSet(pk('history'),S.history)&&lsSet(pk('permanences'),S.permanences)))&&_echecsEcriture===echecsAvant;}catch(e){ok=false;}   /* R1 : une opération déjà en échec n'écrit plus rien (la mémoire remise à l'état d'avant, avec la version d'un autre onglet, écraserait ses données) */
   finally{_ecrituresGroupees--;}
-  if(ok){maybeAutoBackupProfile(pid);return {ok:true,incoherent:false,valeur:valeur};}
+  if(ok){journaliserFinOperation(cles);maybeAutoBackupProfile(pid);return {ok:true,incoherent:false,valeur:valeur};}
   if(actif){S.history=histAvant;S.permanences=permAvant;if(orientAvant)S.orientations=orientAvant;}
   _echecsEcriture++;   /* une opération imbriquée qui échoue fait échouer celle qui l'englobe (planning, ICS) */
   var restaure=restaurerCles(cles,brut);
   if(actif)realignerDepuisStockage(cles);   /* P01 : la mémoire suit l'état final du stockage (y compris les écritures d'un autre onglet) */
+  journaliserFinOperation(cles);
   return {ok:false,incoherent:!restaure};
 }
 /* clé cloisonnée par profil actif — pour history/permanences/orientations et dérivés */
@@ -8587,6 +8597,7 @@ function renderModal(){
     var journalZone=el('pre',{style:"display:none;max-height:40vh;overflow:auto;font-size:11px;line-height:1.6;white-space:pre-wrap;margin:0;padding:8px;border:1px solid var(--c-border);border-radius:9px;"});
     box.appendChild(el('button',{class:'gx-press',id:'journal-enregistrements',style:"cursor:pointer;width:100%;font-family:inherit;border:1px solid var(--c-border);background:var(--c-card);color:var(--c-dim);font-weight:700;font-size:13px;padding:11px 14px;border-radius:11px;text-align:left;",onClick:function(){journalZone.textContent=texteJournal();journalZone.style.display=journalZone.style.display==='none'?'block':'none';}},'🩺 Journal des enregistrements (nombres seulement)'));
     box.appendChild(journalZone);
+    box.appendChild(el('div',{style:"font-size:11px;color:var(--c-muted);line-height:1.5;"},'Une ligne signale que les totaux du profil ont changé. Une modification à totaux égaux (heure, nom, statut…) n’y apparaît pas.'));
     function dataBtn(label,bg,color,border,cb){return el('button',{class:'gx-press',style:"cursor:pointer;width:100%;font-family:inherit;border:"+(border||'none')+";background:"+bg+";color:"+color+";font-weight:700;font-size:13px;padding:11px 14px;border-radius:11px;text-align:left;",onClick:cb},label);}
     /* GitHub */
     box.appendChild(el('div',{style:"font-size:11px;font-weight:700;color:var(--c-muted);letter-spacing:.04em;"},'GITHUB'));

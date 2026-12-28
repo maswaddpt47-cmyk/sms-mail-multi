@@ -528,6 +528,12 @@ console.log('Fiches préparées OK.');
    c.journaliser('ess-cms','[]');assert.equal(lignes().length,2,'journal : historique seulement');
    assert(!m.get('ess-journal').includes('DU TEST'),'journal : aucun nom');
    panne=true;c.journaliser('ess-michel-history',f('M.',true));}
+  // AG-046, amendement de Codex : une opération groupée annulée ne laisse aucune ligne intermédiaire.
+  {const m=new Map(),K='ess-michel-history',c=vm.createContext({localStorage:{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,v)},_versionLue:{},_ecrituresGroupees:0,cleSuivie:()=>true});
+   vm.runInContext(section('var _journalOnglet','\nfunction texteJournal(')+'\n'+html.match(/^function noterVersion\(.*$/m)[0],c);
+   const vide='[]',bloc=JSON.stringify([{msgType:'indispo'}]);
+   c.noterVersion(K,vide);c._ecrituresGroupees=1;c.noterVersion(K,bloc);c.noterVersion(K,vide);c._ecrituresGroupees=0;c.journaliserFinOperation([K]);
+   assert.deepEqual(JSON.parse(m.get('ess-journal')).map(e=>e.b),[0],'journal : état intermédiaire non noté');}
   // D1 (contradiction de Claude) : RDV importés sans message — vraie fonction importICSText, addHistory et tsParis simulés.
   {const ic=vm.createContext({Date,S:{history:[]},tsParis:()=>'2026-07-15T10:00:00+02:00',operationHistorique:fn=>{fn();return {ok:true};},addHistory:function(item){ic.S.history.unshift(item);return true;}});
    ['icsNorm','icsSplitNom','icsNormTel','icsTelephone','icsDemarche','icsIdentite','importICSText'].forEach(n=>vm.runInContext(section('function '+n+'(','\nfunction '),ic));   // 23/12 : l'import lit nom, téléphone et démarche par des fonctions dédiées
