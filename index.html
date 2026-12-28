@@ -6769,7 +6769,7 @@ function renderAgenda(){
         if(_t.civilite||_t.prenom||_t.nom)_ttLines.push((_t.civilite?_t.civilite+' ':'')+(_t.prenom?_t.prenom+' ':'')+(_t.nom||''));
         if(_t.telephone)_ttLines.push('📞 '+_t.telephone);
         if(_t.commune)_ttLines.push('📍 '+_t.commune);
-        var _demLabel=_t.demarcheAutre||(_t.selectedDemarche&&S.demarches?((S.demarches.find(function(d){return String(d.id)===String(_t.selectedDemarche);})||{}).nom||''):'');
+        var _demLabel=_t.demarcheAutre||(_t.selectedDemarche&&S.demarches?((S.demarches.find(function(d){return String(d.id)===String(_t.selectedDemarche);})||{}).nom||''):'')||_t.demarche||'';
         if(_demLabel)_ttLines.push('📋 '+_demLabel);
         if(_t.date)_ttLines.push('📅 '+_t.date+(_t.heure?' à '+_t.heure:''));
         var _stLabel=(STATUT_STYLES[_st]&&STATUT_STYLES[_st].label)||'';
