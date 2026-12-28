@@ -2763,12 +2763,20 @@ function saveHistItem(realIdx){
   S.editHistIdx=null;S.editHistBody="";S.editHistNotes="";S.editHistDateDemande="";S.editHistDateReception="";S.editHistReceptionInit="";S.editHistReprise="";S.editHistTel="";renderHistoryList();
   return true;
 }
+/* Démarche d'une fiche vers Messages : identifiant de la liste, sinon le nom enregistré (RDV importés de l'ICS, qui n'ont que lui), sinon « Autre ».
+   Une fiche sans démarche vide le champ : jamais celle du dossier précédent. */
+function chargerDemarcheDeFiche(h){
+  var liste=S.demarches||[],autre=h.selectedDemarche==='__autre__';
+  var d=autre?null:(liste.find(function(x){return String(x.id)===String(h.selectedDemarche);})||liste.find(function(x){return x.nom===h.demarche;}));
+  var libre=d?'':(h.demarcheAutre||h.demarche||'');
+  S.selectedDemarche=d?String(d.id):(autre||libre?'__autre__':'');
+  S.demarcheAutre=libre;
+}
 function reuseHistItem(h){
   S.civilite=h.civilite||"";S.prenom=h.prenom||"";S.nom=h.nom||"";S.telephone=h.telephone||"";
   S.commune=h.commune||"";S.selectedCMS=h.selectedCMS||"";
   S.channel=h.channel||"sms";S.msgType=h.msgType||"proposition";
-  if(h.selectedDemarche)S.selectedDemarche=h.selectedDemarche;
-  if(h.demarcheAutre)S.demarcheAutre=h.demarcheAutre;
+  chargerDemarcheDeFiche(h);
   S.dateReception="";S.receptionReprise="";S.receptionSource=null;
   /* 23/11/2026 (demande de l'utilisateur) : comme depuis une orientation, le prochain créneau libre du CMS est proposé,
      modifiable, et suit un changement de CMS ; jamais la date ou l'heure de l'ancienne fiche. */
@@ -2797,8 +2805,7 @@ function openHistInGen(h){
   S.civilite=h.civilite||"";S.prenom=h.prenom||"";S.nom=h.nom||"";S.telephone=h.telephone||"";
   S.commune=h.commune||"";S.selectedCMS=h.selectedCMS||"";
   S.channel=h.channel||"sms";S.msgType=h.msgType||"proposition";
-  if(h.selectedDemarche)S.selectedDemarche=h.selectedDemarche;
-  if(h.demarcheAutre)S.demarcheAutre=h.demarcheAutre;
+  chargerDemarcheDeFiche(h);
   S.date=h.date||"";S.heure=h.heure||"";S.dateReception=receptionChampInitial(h);S.receptionReprise=etatReception(h).reprise;S.receptionSource=sourceReception(h);   /* AG-022 : reprise à confirmer, jamais préremplie ; R1/R2 : état brut gardé */
   S.dateDemande=h.dateDemande||jourParis();
   S.genNotes=h.notes||"";

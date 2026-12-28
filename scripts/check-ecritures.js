@@ -25,7 +25,7 @@ const CODE=[
   section('function ghRestoreFile(','function ghCheckOnStartup('),
   fonction('nouvelIdFiche'),fonction('addHistory'),fonction('addHistoryBrut'),fonction('blockSlot'),fonction('blockSlotBrut'),fonction('hasConflict'),fonction('occupantCreneau'),fonction('confirmerCreneau'),fonction('usagerKey'),fonction('autreRdvActifPersonne'),fonction('confirmerPersonne'),section('var STATUTS=[','/* Amendement de Codex sur AG-006'),
   fonction('readProfileOrientations'),fonction('confirmOrientImport'),fonction('enregistrerDeplacement'),fonction('enregistrerCopie'),fonction('ensureDayOpenFor'),fonction('blockWholeDay'),
-  fonction('preparationDayUTC'),fonction('receptionDateFor'),fonction('etatReception'),fonction('receptionChampInitial'),fonction('sourceReception'),fonction('receptionAEcrire'),fonction('enregistrerReception'),fonction('openHistInGen'),
+  fonction('preparationDayUTC'),fonction('receptionDateFor'),fonction('etatReception'),fonction('receptionChampInitial'),fonction('sourceReception'),fonction('receptionAEcrire'),fonction('enregistrerReception'),fonction('chargerDemarcheDeFiche'),fonction('openHistInGen'),
   section('function getPermanence(','/* RDV confirmé dont la date est passée'),
   fonction('lunchBreakEntry'),
   section('/* Amendement Codex (31/10) : import ICS en tout ou rien','/* AG-013, étape 2 : même RDV'),

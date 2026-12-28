@@ -508,6 +508,14 @@ console.log('Fiches préparées OK.');
    const deux=[h('DU TEST','ALICE','0600000001'),h('DU','TEST ALICE','0600000002')];
    [deux,[...deux].reverse()].forEach(liste=>{const r=lire(liste)('DU TEST ALICE','');
      assert.deepEqual([r.nom,r.prenom,r.telephone,r.ambigu],['DU TEST ALICE','','',true],'ICS : découpage nom/prénom ambigu');});}
+  // Reprise d'une fiche vers Messages (28/12/2026), données fictives : la démarche suit la fiche, y compris importée.
+  {const c=vm.createContext({S:{demarches:[{id:1,nom:'Logement'}]}});vm.runInContext(section('function chargerDemarcheDeFiche(','\nfunction '),c);
+   const lire=h=>{c.S.selectedDemarche='9';c.S.demarcheAutre='ancienne';c.chargerDemarcheDeFiche(h);return [c.S.selectedDemarche,c.S.demarcheAutre];};
+   assert.deepEqual(lire({demarche:'Logement'}),['1',''],'reprise : fiche importée');
+   assert.deepEqual(lire({selectedDemarche:'1',demarche:'x'}),['1',''],'reprise : identifiant');
+   assert.deepEqual(lire({demarche:'Hors liste'}),['__autre__','Hors liste'],'reprise : hors liste');
+   assert.deepEqual(lire({selectedDemarche:'__autre__',demarcheAutre:'Libre'}),['__autre__','Libre'],'reprise : Autre');
+   assert.deepEqual(lire({}),['',''],'reprise : sans démarche, rien de repris du dossier précédent');}
   // D1 (contradiction de Claude) : RDV importés sans message — vraie fonction importICSText, addHistory et tsParis simulés.
   {const ic=vm.createContext({Date,S:{history:[]},tsParis:()=>'2026-07-15T10:00:00+02:00',operationHistorique:fn=>{fn();return {ok:true};},addHistory:function(item){ic.S.history.unshift(item);return true;}});
    ['icsNorm','icsSplitNom','icsNormTel','icsTelephone','icsDemarche','icsIdentite','importICSText'].forEach(n=>vm.runInContext(section('function '+n+'(','\nfunction '),ic));   // 23/12 : l'import lit nom, téléphone et démarche par des fonctions dédiées

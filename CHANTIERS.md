@@ -8,7 +8,7 @@
 
 **À surveiller — modifications perdues sur des RDV importés** (signalé le 28/12/2026) : civilité et démarche modifiées sur des RDV du 28, sur le PC, puis absentes (déclaré). Non reproduit sur données fictives (modification, rechargement, réimport du même fichier) ; aucun doublon dans l'Historique à cette date (déclaré) ; aucune restauration automatique dans le code. Cause inconnue. Si cela se reproduit : noter l'heure et les actions faites entre la modification et la disparition.
 
-**Tuile d'Agenda : démarche des RDV importés** (28/12/2026) : la tuile ne lisait que `selectedDemarche` / `demarcheAutre` ; l'import n'écrit que `demarche`. Repli ajouté, `multi` seulement. Non vérifié à l'écran. Hypothèse non testée : « reprendre » depuis l'Historique vers Messages ignore aussi ce champ (`reuseHistItem`, `openHistInGen`).
+**Tuile d'Agenda : démarche des RDV importés** (28/12/2026) : la tuile ne lisait que `selectedDemarche` / `demarcheAutre` ; l'import n'écrit que `demarche`. Repli ajouté, `multi` seulement. Non vérifié à l'écran. Même défaut à la reprise depuis l'Historique, corrigé aussi (`chargerDemarcheDeFiche`, testé dans `check-stats-rdv.js`) ; une fiche sans démarche vide désormais le champ au lieu de garder celle du dossier précédent.
 
 **Import ICS — jour de la semaine dans le menu des journées** (27/12/2026, `2b14afb`, déploiement ✅) : « Lundi 04/01/2027 (31 événements) ». Rendu pur, `multi` seulement.
 
