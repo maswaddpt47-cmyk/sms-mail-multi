@@ -616,6 +616,7 @@
 .ui-permanence-mark.is-booked{background:var(--chart-sms);border-color:var(--chart-sms);}
 .ui-permanence-mark.is-pending{background:var(--permanence-pending);border-color:var(--permanence-pending-border);}
 .ui-permanence-mark.is-blocked{background:var(--c-dim);border-color:var(--c-dim);}
+.ui-permanence-times{margin-top:-4px;text-align:center;font-size:10px;color:var(--c-dim);font-variant-numeric:tabular-nums;}
 .ui-stats-priority .ui-permanence-legend{min-height:0;margin-bottom:12px;}
 .ui-permanence-week{margin:0 0 12px;font-size:13px;color:var(--c-text);}.ui-permanence-week strong{font-weight:800;}
 .ui-permanence-legend .ui-permanence-mark{display:inline-block;width:18px;height:14px;border-radius:4px;vertical-align:middle;}
@@ -5084,7 +5085,12 @@ function buildPermanencesCard(rdv,rerender){
       }
       track.appendChild(mark);
     }
-    row.appendChild(track);row.appendChild(el('small',{},summary));
+    row.appendChild(track);
+    /* heure sous chaque case, mêmes colonnes que la barre (29/12) ; case sans heure connue = vide */
+    var times=el('div',{class:'ui-permanence-track ui-permanence-times','aria-hidden':'true',style:'grid-template-columns:repeat('+nCases+',minmax(0,1fr));'});
+    for(var t=0;t<nCases;t++)times.appendChild(el('span',{},(day.markInfo[t]&&day.markInfo[t].heure)||''));
+    row.appendChild(times);
+    row.appendChild(el('small',{},summary));
 
     if(day.pending||day.completed||day.blocked)row.appendChild(el('small',{},[day.pending?'dont '+day.pending+' en attente':'',day.completed?'dont '+day.completed+' réalisé'+(day.completed>1?'s':''):'',day.blocked?day.blocked+' créneau'+(day.blocked>1?'x':'')+' bloqué'+(day.blocked>1?'s':''):''].filter(Boolean).join(' · ')));
     if(day.overbooked)row.appendChild(el('small',{},new Date(day.date+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' · '+day.commune+' : '+day.overbooked+' créneau'+(day.overbooked>1?'x':'')+' au-delà de la capacité de '+day.total));
