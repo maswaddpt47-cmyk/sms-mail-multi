@@ -679,17 +679,21 @@ console.log('ts ISO avec décalage de Paris OK.');
   // Autre CMS, journée archivée, journée passée ignorées ; aucun créneau → null ; CMS vide → null.
   assert.equal(ctx.prochainCreneauLibre('Fumel',hist,perms,now).date,'2026-11-07');
   assert.equal(ctx.prochainCreneauLibre('Agen',hist,perms,now),null);
-  // 30/12 (AG-047) : « Reporter » déplace la fiche d'origine, seulement pour la même personne.
+  // 30/12 (AG-047) : « Reporter » déplace la fiche d'origine ; source recontrôlée (retour Codex R2 et R3).
   {const fiche={id:7,nom:'DU TEST',prenom:'Alice',date:'2026-11-06',heure:'09:30',commune:'Marmande',statut:'excuse',excuseMotif:'x',notes:'n'};
-   const bac={S:{activeProfile:'michel',history:[{...fiche}]}};
+   const bac={S:{activeProfile:'michel',history:[]},cmsKey:v=>String(v||'').trim().toLowerCase(),estLibere:v=>['excuse','annule','lapin'].includes(v)};
    vm.createContext(bac);vm.runInContext(section('function appliquerReport(','\nfunction addHistory('),bac);
    const rep={owner:'michel',id:7,date:'2026-11-06',heure:'09:30',commune:'Marmande',nom:'DU TEST',prenom:'Alice'};
-   assert.equal(bac.appliquerReport({nom:'DU TEST',prenom:'Bob',date:'2026-11-09',heure:'10:30',commune:'Marmande'},rep),'autre');
-   assert.equal(bac.S.history[0].date,'2026-11-06','autre personne : rien ne bouge');
-   assert.equal(bac.appliquerReport({nom:'du test',prenom:'Alice',date:'2026-11-09',heure:'10:30',commune:'Marmande'},rep),'deplacee');
-   assert.equal(bac.S.history.length,1,'une seule fiche');
-   const d=bac.S.history[0];
-   assert.deepEqual([d.id,d.date,d.heure,d.statut,d.excuseMotif,d.notes],[7,'2026-11-09','10:30','en_attente',undefined,'n']);}
+   const vers={nom:'du test',prenom:'Alice',date:'2026-11-09',heure:'10:30',commune:'Marmande'};
+   const essai=(hist,item)=>{bac.S.history=hist.map(h=>({...h}));return bac.appliquerReport(item||vers,rep);};
+   assert.equal(essai([fiche],{...vers,prenom:'Bob'}).etat,'autre');assert.equal(bac.S.history[0].date,'2026-11-06','autre personne : rien ne bouge');
+   assert.equal(essai([{...fiche,prenom:'Bob'}]).etat,'changee','source modifiée : rien ne bouge');assert.equal(bac.S.history[0].date,'2026-11-06');
+   assert.equal(essai([{...fiche,heure:'11:30'}]).etat,'changee','source déjà déplacée');
+   const ailleurs={...fiche,id:8,date:'2026-11-09',heure:'10:30'};
+   assert.equal(essai([{...ailleurs,statut:'confirme'},fiche]).etat,'occupee','doublon actif à l’arrivée : source gardée');
+   const r=essai([{...ailleurs,statut:'annule'},fiche]);
+   assert.equal(r.etat,'deplacee');assert.equal(r.cible,bac.S.history[1],'la cible est la source, pas la fiche annulée du même créneau');
+   assert.deepEqual([r.cible.id,r.cible.date,r.cible.heure,r.cible.statut,r.cible.excuseMotif,r.cible.notes],[7,'2026-11-09','10:30','en_attente',undefined,'n']);}
   // 30/12 : « Créneau libre suivant » — strictement après le créneau affiché, puis la journée d'après, puis rien.
   {const s1=ctx.prochainCreneauLibre('Marmande',hist,perms,now,{date:'2026-11-06',heure:'14:30'});
    assert(s1&&s1.date+' '+s1.heure>'2026-11-06 14:30','suivant : après le créneau affiché');

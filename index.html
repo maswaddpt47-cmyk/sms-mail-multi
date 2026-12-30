@@ -1948,7 +1948,7 @@ function handleGenerate(){
   /* AG-022 R1 (amendement de Codex) : un champ Réception non modifié ne remplace jamais une reprise ni une valeur brute par un vide */
   var rec=receptionAEcrire(S.dateReception,S.receptionSource);if(rec.garder)delete itemGen.dateReception;else itemGen.dateReception=rec.valeur;
   var lienOrient=orientationALier(S.orientationSource,itemGen);if(lienOrient)itemGen.orientationId=lienOrient;   /* AG-033 */
-  var enregistre=addHistory(itemGen,true,lienOrient);   /* AG-033 R1 : fiche et orientation dans la même opération */
+  var enregistre=addHistory(itemGen,true,lienOrient,S.report);   /* AG-033 R1 : fiche et orientation dans la même opération */
   /* NR1 (vérification de Codex du correctif R1/R2) : après une écriture réussie, la référence du champ devient la réception
      effectivement enregistrée — un effacement ou une saisie suivante, sans rouvrir la fiche, est alors une vraie modification.
      Échec : référence inchangée. Formulaire neuf (source nulle) : comportement inchangé. */
@@ -2021,27 +2021,33 @@ function nouvelIdFiche(existants){
    automatique à la fin. R2 : si la fiche fusionnée porte déjà le lien d'une autre orientation, ce lien est conservé,
    l'orientation nouvelle n'est pas marquée et l'écran le dit. */
 /* AG-047 (30/12) : « Reporter » déplace la fiche d'origine vers le créneau du message enregistré (même identifiant, une
-   seule fiche, sans trace). Même personne exigée ; rien n'est modifié tant qu'aucun message n'est enregistré. */
+   seule fiche, sans trace). Le report n'est transmis que par Générer et Copier (jamais par un import). La source est
+   recontrôlée (même personne, même créneau qu'au départ) ; rien n'est déplacé sinon. Renvoie {etat, cible}. */
 function appliquerReport(item,report){
   var cle=function(v){return String(v||'').trim().toLowerCase();};
-  if(!report||report.owner!==S.activeProfile||!item.date||!item.heure)return '';
-  if(cle(item.nom)!==cle(report.nom)||cle(item.prenom)!==cle(report.prenom))return 'autre';
-  var i=S.history.findIndex(function(h){
-    return report.id!=null&&report.id!==''?h.id===report.id:h.date===report.date&&h.heure===report.heure&&h.commune===report.commune&&cle(h.nom)===cle(report.nom)&&cle(h.prenom)===cle(report.prenom);
+  var rien=function(etat){return {etat:etat,cible:null};};
+  if(!report||report.owner!==S.activeProfile||!item.date||!item.heure)return rien('');
+  var memePersonne=function(h){return cle(h.nom)===cle(report.nom)&&cle(h.prenom)===cle(report.prenom);};
+  if(!memePersonne(item))return rien('autre');
+  var source=S.history.find(function(h){
+    return (report.id==null||report.id===''||h.id===report.id)&&h.date===report.date&&h.heure===report.heure&&cmsKey(h.commune)===cmsKey(report.commune)&&memePersonne(h);
   });
-  if(i===-1)return 'absente';
-  var deplacee=Object.assign({},S.history[i],{date:item.date,heure:item.heure,commune:item.commune,nom:item.nom,prenom:item.prenom,statut:'en_attente'});
+  if(!source)return rien('changee');
+  /* un rendez-vous actif de la personne tient déjà le créneau d'arrivée : pas de doublon, la source reste */
+  if(S.history.some(function(h){return h!==source&&h.date===item.date&&h.heure===item.heure&&cmsKey(h.commune)===cmsKey(item.commune)&&memePersonne(h)&&!estLibere(h.statut);}))return rien('occupee');
+  var deplacee=Object.assign({},source,{date:item.date,heure:item.heure,commune:item.commune,nom:item.nom,prenom:item.prenom,statut:'en_attente'});
   delete deplacee.excuseMotif;delete deplacee.annulationMotif;delete deplacee.dateRelance;
-  S.history[i]=deplacee;   /* addHistoryBrut retrouve ensuite ce créneau et fusionne le message dans la même fiche */
-  return 'deplacee';
+  S.history[S.history.indexOf(source)]=deplacee;
+  return {etat:'deplacee',cible:deplacee};   /* le message est fusionné dans CETTE fiche, pas dans une autre du même créneau */
 }
-function addHistory(item,prepared,lienOrient){
+function addHistory(item,prepared,lienOrient,report){
   var pid=S.activeProfile;
   addHistoryBrut.conflitOrientation='';
-  var report=S.report,etatReport='';
+  var etatReport='',fermees=[];
   var r=operationHistorique(function(){
-    etatReport=appliquerReport(item,report);
-    var ok=addHistoryBrut(item,prepared);
+    var rep=report?appliquerReport(item,report):{etat:'',cible:null};etatReport=rep.etat;
+    var ok=addHistoryBrut(item,prepared,rep.cible);
+    if(ok!==false&&rep.cible)fermees=fermerJourneesVides();   /* journée d'origine vidée : fermée (avec sa pause) dans la même opération */
     if(ok===false||!lienOrient||addHistoryBrut.conflitOrientation)return ok;
     if(!marquerOrientationTraitee(lienOrient))throw new Error('orientation refusée');
     return ok;
@@ -2049,18 +2055,25 @@ function addHistory(item,prepared,lienOrient){
   addHistory.incoherent=!!r.incoherent;
   addHistory.conflitOrientation=r.ok&&r.valeur!==false?addHistoryBrut.conflitOrientation:'';
   if(!r.ok||r.valeur===false)return false;
-  if(etatReport){S.report=null;setTimeout(function(){showToast(etatReport==='deplacee'?'↪ Rendez-vous reporté : ancien créneau libéré':etatReport==='autre'?'Report abandonné (autre personne) : l’ancien rendez-vous reste':'Report : ancien rendez-vous introuvable, un nouveau a été créé',etatReport==='deplacee'?undefined:'warn');},600);}
+  if(etatReport){
+    if(S.report===report)S.report=null;
+    var dit={deplacee:'↪ Rendez-vous reporté : ancien créneau libéré'+(fermees.length?' — journée fermée : '+fermees.join(', '):''),
+      autre:'Report abandonné (autre personne) : l’ancien rendez-vous reste',
+      changee:'Report abandonné : l’ancien rendez-vous a changé, il n’est pas déplacé',
+      occupee:'Report abandonné : un rendez-vous existe déjà sur ce créneau, l’ancien reste'}[etatReport];
+    setTimeout(function(){showToast(dit,etatReport==='deplacee'?undefined:'warn');},600);
+  }
   var rappel=addHistoryBrut.rappel;addHistoryBrut.rappel=0;
   if(addHistory.conflitOrientation)setTimeout(function(){showToast('⚠️ Ce créneau porte déjà le dossier d\'une autre demande de cette personne : lien d\'origine conservé, cette orientation reste « À traiter ».','warn');},600);
   else if(rappel)setTimeout(function(){showToast('💾 '+rappel+' messages non sauvegardés — pensez à exporter !','warn');},600);
   return true;
 }
-function addHistoryBrut(item,prepared){
+function addHistoryBrut(item,prepared,cible){
   addHistoryBrut.rappel=0;
   /* doublon : même date + heure + commune + nom + prénom → remplace l'existant
      (le prénom est inclus pour ne pas fusionner deux personnes de même nom sur le même créneau) */
-  if(item.date&&item.heure&&item.nom){
-    var di=S.history.findIndex(function(h){
+  if(cible||(item.date&&item.heure&&item.nom)){
+    var di=cible?S.history.indexOf(cible):S.history.findIndex(function(h){
       /* D3 (AG-016) : CMS comparé comme dans les statistiques (cmsKey) — « Fumel » et « fumel␣ » sont le même créneau */
       return h.date===item.date&&h.heure===item.heure&&cmsKey(h.commune)===cmsKey(item.commune)&&(h.nom||'').toLowerCase()===(item.nom||'').toLowerCase()&&(h.prenom||'').toLowerCase()===(item.prenom||'').toLowerCase();
     });
@@ -2124,7 +2137,7 @@ function isDuplicate(nom,demarche,date){
    copie, démarche libre comprise ; l'enregistrement ne relit plus S à l'arrivée. */
 function figerChampsCopie(){
   var r=compute();
-  return {activeProfile:S.activeProfile,channel:S.channel,msgType:S.msgType,subject:S.generatedSubject,civilite:S.civilite,prenom:S.prenom,nom:S.nom,telephone:S.telephone,
+  return {report:S.report||null,activeProfile:S.activeProfile,channel:S.channel,msgType:S.msgType,subject:S.generatedSubject,civilite:S.civilite,prenom:S.prenom,nom:S.nom,telephone:S.telephone,
     selectedDemarche:S.selectedDemarche,demarcheAutre:S.demarcheAutre,commune:S.commune,selectedCMS:S.selectedCMS,date:S.date,heure:S.heure,
     dateDemande:S.dateDemande||'',dateReception:S.dateReception||'',receptionAConfirmer:!!S.receptionReprise&&!S.dateReception,receptionSource:S.receptionSource?Object.assign({},S.receptionSource):null,sourceRef:S.receptionSource,orientationSource:S.orientationSource?Object.assign({},S.orientationSource):null,dem:r.dem,cmsTrouve:!!S.cmsList.find(function(c){return String(c.id)===String(S.selectedCMS);})};
 }
@@ -2157,7 +2170,7 @@ function enregistrerCopie(text,fige){
         if(rec.intacte&&!rec.garder)itemCopie.dateReception=rec.valeur;
         if(garderAbsence)delete itemCopie.dateReception;   /* AG-022 : la fusion ne pose ni reprise confirmée d'office, ni réception vide sur une fiche qui n'en a pas */
         var lienCopie=orientationALier(F.orientationSource,itemCopie);if(lienCopie)itemCopie.orientationId=lienCopie;   /* AG-033 R3 (Codex) : la copie lie et marque l'orientation comme Générer, source figée au départ */
-        if(!addHistory(itemCopie,true,lienCopie))throw new Error('message refusé');
+        if(!addHistory(itemCopie,true,lienCopie,F.report))throw new Error('message refusé');
         if(Object.prototype.hasOwnProperty.call(itemCopie,'dateReception'))ecrite=itemCopie.dateReception;
       }
     }
@@ -8360,6 +8373,7 @@ function renderOrientations(){
       S.dateDemande=jourParis();
       S.dateReception=preparationDayUTC(o.date)!==null?o.date:'';S.receptionReprise='';S.receptionSource=null;
       S.msgType='sans_appel';
+      S.report=null;
       S.orientationSource=(o.id!=null&&o.id!=='')?{id:String(o.id),nom:o.nom||'',prenom:o.prenom||''}:null;   /* AG-033 : lien posé à l'enregistrement du dossier */
       /* 06/11/2026 : la date et l'heure du dossier précédent ne sont jamais reprises (constat : RDV du 26/11 à 14:30 resté dans le
          formulaire) ; le prochain créneau libre du CMS reconnu est proposé, modifiable. */
