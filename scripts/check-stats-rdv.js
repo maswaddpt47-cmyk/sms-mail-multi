@@ -679,6 +679,17 @@ console.log('ts ISO avec décalage de Paris OK.');
   // Autre CMS, journée archivée, journée passée ignorées ; aucun créneau → null ; CMS vide → null.
   assert.equal(ctx.prochainCreneauLibre('Fumel',hist,perms,now).date,'2026-11-07');
   assert.equal(ctx.prochainCreneauLibre('Agen',hist,perms,now),null);
+  // 30/12 (AG-047) : « Reporter » déplace la fiche d'origine, seulement pour la même personne.
+  {const fiche={id:7,nom:'DU TEST',prenom:'Alice',date:'2026-11-06',heure:'09:30',commune:'Marmande',statut:'excuse',excuseMotif:'x',notes:'n'};
+   const bac={S:{activeProfile:'michel',history:[{...fiche}]}};
+   vm.createContext(bac);vm.runInContext(section('function appliquerReport(','\nfunction addHistory('),bac);
+   const rep={owner:'michel',id:7,date:'2026-11-06',heure:'09:30',commune:'Marmande',nom:'DU TEST',prenom:'Alice'};
+   assert.equal(bac.appliquerReport({nom:'DU TEST',prenom:'Bob',date:'2026-11-09',heure:'10:30',commune:'Marmande'},rep),'autre');
+   assert.equal(bac.S.history[0].date,'2026-11-06','autre personne : rien ne bouge');
+   assert.equal(bac.appliquerReport({nom:'du test',prenom:'Alice',date:'2026-11-09',heure:'10:30',commune:'Marmande'},rep),'deplacee');
+   assert.equal(bac.S.history.length,1,'une seule fiche');
+   const d=bac.S.history[0];
+   assert.deepEqual([d.id,d.date,d.heure,d.statut,d.excuseMotif,d.notes],[7,'2026-11-09','10:30','en_attente',undefined,'n']);}
   // 30/12 : « Créneau libre suivant » — strictement après le créneau affiché, puis la journée d'après, puis rien.
   {const s1=ctx.prochainCreneauLibre('Marmande',hist,perms,now,{date:'2026-11-06',heure:'14:30'});
    assert(s1&&s1.date+' '+s1.heure>'2026-11-06 14:30','suivant : après le créneau affiché');

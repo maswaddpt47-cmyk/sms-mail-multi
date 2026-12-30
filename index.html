@@ -1959,6 +1959,7 @@ function handleGenerate(){
   renderGenerate();renderHistory();renderMandat();renderAgenda();renderOrientations();renderTabs();
 }
 function onReset(){
+  S.report=null;
   Object.assign(S,{civilite:"",prenom:"",nom:"",telephone:"",date:"",heure:"",demarcheAutre:"",selectedCMS:"",selectedDemarche:"",commune:"",dateReception:"",receptionReprise:"",receptionSource:null,dateDemande:jourParis(),genNotes:"",includeLapinMention:true,orientationSource:null});
   S._lastLapinDetected=false;
   saveLast();   /* 01/11/2026 (demande de l'utilisateur) : « Effacer » oublie aussi le dernier CMS et la dernière démarche, sinon ils revenaient au rechargement */
@@ -2019,10 +2020,27 @@ function nouvelIdFiche(existants){
    compteur d'export et orientation sont écrits dans la même opération (retour arrière compris), une seule sauvegarde
    automatique à la fin. R2 : si la fiche fusionnée porte déjà le lien d'une autre orientation, ce lien est conservé,
    l'orientation nouvelle n'est pas marquée et l'écran le dit. */
+/* AG-047 (30/12) : « Reporter » déplace la fiche d'origine vers le créneau du message enregistré (même identifiant, une
+   seule fiche, sans trace). Même personne exigée ; rien n'est modifié tant qu'aucun message n'est enregistré. */
+function appliquerReport(item,report){
+  var cle=function(v){return String(v||'').trim().toLowerCase();};
+  if(!report||report.owner!==S.activeProfile||!item.date||!item.heure)return '';
+  if(cle(item.nom)!==cle(report.nom)||cle(item.prenom)!==cle(report.prenom))return 'autre';
+  var i=S.history.findIndex(function(h){
+    return report.id!=null&&report.id!==''?h.id===report.id:h.date===report.date&&h.heure===report.heure&&h.commune===report.commune&&cle(h.nom)===cle(report.nom)&&cle(h.prenom)===cle(report.prenom);
+  });
+  if(i===-1)return 'absente';
+  var deplacee=Object.assign({},S.history[i],{date:item.date,heure:item.heure,commune:item.commune,nom:item.nom,prenom:item.prenom,statut:'en_attente'});
+  delete deplacee.excuseMotif;delete deplacee.annulationMotif;delete deplacee.dateRelance;
+  S.history[i]=deplacee;   /* addHistoryBrut retrouve ensuite ce créneau et fusionne le message dans la même fiche */
+  return 'deplacee';
+}
 function addHistory(item,prepared,lienOrient){
   var pid=S.activeProfile;
   addHistoryBrut.conflitOrientation='';
+  var report=S.report,etatReport='';
   var r=operationHistorique(function(){
+    etatReport=appliquerReport(item,report);
     var ok=addHistoryBrut(item,prepared);
     if(ok===false||!lienOrient||addHistoryBrut.conflitOrientation)return ok;
     if(!marquerOrientationTraitee(lienOrient))throw new Error('orientation refusée');
@@ -2031,6 +2049,7 @@ function addHistory(item,prepared,lienOrient){
   addHistory.incoherent=!!r.incoherent;
   addHistory.conflitOrientation=r.ok&&r.valeur!==false?addHistoryBrut.conflitOrientation:'';
   if(!r.ok||r.valeur===false)return false;
+  if(etatReport){S.report=null;setTimeout(function(){showToast(etatReport==='deplacee'?'↪ Rendez-vous reporté : ancien créneau libéré':etatReport==='autre'?'Report abandonné (autre personne) : l’ancien rendez-vous reste':'Report : ancien rendez-vous introuvable, un nouveau a été créé',etatReport==='deplacee'?undefined:'warn');},600);}
   var rappel=addHistoryBrut.rappel;addHistoryBrut.rappel=0;
   if(addHistory.conflitOrientation)setTimeout(function(){showToast('⚠️ Ce créneau porte déjà le dossier d\'une autre demande de cette personne : lien d\'origine conservé, cette orientation reste « À traiter ».','warn');},600);
   else if(rappel)setTimeout(function(){showToast('💾 '+rappel+' messages non sauvegardés — pensez à exporter !','warn');},600);
@@ -2489,6 +2508,7 @@ function autreRdvActifPersonne(nom,prenom,date,heure,commune){
   var u=usagerKey({nom:nom,prenom:prenom});if(!u)return null;var today=jourParis();
   return S.history.find(function(h){
     if(!h||!h.date||h.date<today||h.msgType==='indispo'||estLibere(h.statut)||usagerKey(h)!==u)return false;
+    if(S.report&&S.report.owner===S.activeProfile&&(S.report.id?h.id===S.report.id:h.date===S.report.date&&h.heure===S.report.heure&&h.commune===S.report.commune))return false;   /* AG-047 : la fiche qu'on déplace ne compte pas comme « autre rendez-vous » */
     return !(h.date===date&&h.heure===heure&&cmsKey(h.commune)===cmsKey(commune));
   })||null;
 }
@@ -2814,7 +2834,7 @@ function reuseHistItem(h){
   S.commune=h.commune||"";S.selectedCMS=h.selectedCMS||"";
   S.channel=h.channel||"sms";S.msgType=h.msgType&&h.msgType!=="rdv"?h.msgType:"proposition";   /* « rdv » (import ICS) n'a aucun modèle : le message restait vide */
   chargerDemarcheDeFiche(h);
-  S.dateReception="";S.receptionReprise="";S.receptionSource=null;
+  S.dateReception="";S.receptionReprise="";S.receptionSource=null;S.report=null;
   /* 23/11/2026 (demande de l'utilisateur) : comme depuis une orientation, le prochain créneau libre du CMS est proposé,
      modifiable, et suit un changement de CMS ; jamais la date ou l'heure de l'ancienne fiche. */
   var prop=prochainCreneauLibre(S.commune,S.history,S.permanences||[],new Date());
@@ -2839,6 +2859,7 @@ function openMessagesOnSlot(dateStr,commune,heure){
 /* charge la fiche complète (avec date/heure) dans Générer pour consulter/copier le message existant, sans créer de doublon */
 function openHistInGen(h){
   S.orientationSource=null;   /* AG-033 : une fiche rouverte ne se lie à aucune orientation */
+  S.report=null;
   S.civilite=h.civilite||"";S.prenom=h.prenom||"";S.nom=h.nom||"";S.telephone=h.telephone||"";
   S.commune=h.commune||"";S.selectedCMS=h.selectedCMS||"";
   S.channel=h.channel||"sms";S.msgType=h.msgType&&h.msgType!=="rdv"?h.msgType:"proposition";   /* « rdv » (import ICS) n'a aucun modèle : le message restait vide */
@@ -3035,6 +3056,10 @@ function renderGenerate(){
   var grid=el('div',{class:"gen-grid"});
 
   var left=el('div',{class:'gen-form'});
+  if(S.report&&S.report.owner===S.activeProfile)left.appendChild(el('div',{id:'message-report',class:'gx-card',style:CARD,role:'status'},[
+    el('strong',{},'↪ Report du rendez-vous du '+S.report.date.split('-').reverse().join('/')+' à '+S.report.heure),
+    el('p',{class:'ui-chart-description'},'L’ancien créneau sera libéré quand le message sera enregistré (Générer ou Copier).'),
+    el('button',{type:'button',class:'gx-press ui-record-button',onClick:function(){S.report=null;renderGenerate();}},'Abandonner le report')]));
 
   var settings=el('details',{id:'message-settings',class:'gx-card gx-lift ui-message-settings',style:CARD,open:S.uiMessageSettingsOpen});
   var selectedModel=S.customTemplates.find(function(template){return String(template.id)===String(S.selectedTemplate)&&template.canal===S.channel&&template.type===S.msgType;});
@@ -8443,7 +8468,16 @@ function renderAgendaRdvDialog(overlay,box){
     var primary=el('div',{class:'ui-rdv-primary-actions'});
     primary.appendChild(action('ag-rdv-generate','Préparer SMS / mail','ui-rdv-action-primary',function(){
       Object.assign(S,messageFields(),{date:date,heure:heure,dateReception:receptionChampInitial(t),receptionReprise:etatReception(t).reprise,receptionSource:sourceReception(t),dateDemande:t.dateDemande||jourParis(),msgType:['proposition','confirmation','sans_appel','relance','rappel_veille','lapin'].indexOf(t.msgType)!==-1?t.msgType:'confirmation'});
+      S.report=null;
       S.modal=null;renderModal();S.activeTab='generate';showActivePane();renderTabs();renderGenerate();
+    }));
+    if(owner===S.activeProfile)primary.appendChild(action('ag-rdv-report','Reporter','',function(){
+      /* première place libre d'une journée ultérieure du même CMS ('99:99' : pas plus tard le même jour) */
+      var suiv=prochainCreneauLibre(commune,S.history,S.permanences||[],new Date(),{date:date,heure:'99:99'});
+      Object.assign(S,messageFields(),{date:suiv?suiv.date:'',heure:suiv?suiv.heure:'',dateReception:receptionChampInitial(t),receptionReprise:etatReception(t).reprise,receptionSource:sourceReception(t),dateDemande:t.dateDemande||jourParis(),msgType:'confirmation',genNotes:t.notes||'',orientationSource:null,selectedTemplate:'__default__'});
+      S.report={owner:owner,id:t.id,date:date,heure:heure,commune:t.commune||commune,nom:t.nom||'',prenom:t.prenom||''};
+      S.modal=null;renderModal();regen();S.activeTab='generate';showActivePane();renderTabs();renderGenerate();
+      if(!suiv)showToast('Aucune journée ultérieure avec une place libre à '+commune+' : choisissez la date','warn');
     }));
     primary.appendChild(action('ag-rdv-edit','Modifier','',function(){ar.editing=true;ar.edit={civilite:t.civilite||'',prenom:t.prenom||'',nom:t.nom||'',telephone:t.telephone||'',commune:commune,date:date,heure:heure,dateReception:receptionChampInitial(t),dateReceptionInit:receptionChampInitial(t),receptionReprise:etatReception(t).reprise,dateDemande:t.dateDemande||'',demarche:t.demarcheAutre||t.demarche||'',notes:t.notes||''};renderModal();}));footer.appendChild(primary);
     var secondary=el('div',{class:'ui-rdv-secondary-actions'});
@@ -9259,7 +9293,7 @@ function loadProfileData(){
   finally{if(!termine){_chargementEchoue=true;_stockageEnEchec=true;S.saveStatus='⚠️ Chargement du profil interrompu : rien ne sera enregistré. Rechargez la page.';}}
 }
 function loadProfileDataCorps(){
-  S.dateReception='';S.receptionReprise='';S.receptionSource=null;S.orientationSource=null;S.creneauAuto=null;
+  S.dateReception='';S.receptionReprise='';S.receptionSource=null;S.orientationSource=null;S.creneauAuto=null;S.report=null;
   var last=ls(pk('last'),{});
   var lastSave=ls('ess-lastSave',null);
   _versionLue={};   /* P01 : seules les données du profil chargé et les réglages communs sont suivies */
