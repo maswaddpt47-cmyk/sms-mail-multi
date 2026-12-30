@@ -694,6 +694,15 @@ console.log('ts ISO avec décalage de Paris OK.');
    const r=essai([{...ailleurs,statut:'annule'},fiche]);
    assert.equal(r.etat,'deplacee');assert.equal(r.cible,bac.S.history[1],'la cible est la source, pas la fiche annulée du même créneau');
    assert.deepEqual([r.cible.id,r.cible.date,r.cible.heure,r.cible.statut,r.cible.excuseMotif,r.cible.notes],[7,'2026-11-09','10:30','en_attente',undefined,'n']);}
+  // 30/12 : CMS d'une orientation — la Structure prime sur la commune de la personne.
+  {const bac={};vm.createContext(bac);vm.runInContext(section('function secteurDOrientation(','\nfunction prochainCreneauLibre('),bac);
+   const n=v=>String(v||'').toLowerCase().trim(),secteurs=['Agen Montanou','Agen Louis Vivent','Fumel'],lv={nom:'Agen Louis Vivent'};
+   const f=(commune,communeBenef,cms)=>bac.secteurDOrientation({commune,communeBenef},cms,secteurs,n);
+   assert.equal(f('CMS Agen Louis Vivent','Agen',lv),'Agen Louis Vivent','Structure avant commune de la personne');
+   assert.equal(f('Agen Louis Vivent','Agen',lv),'Agen Louis Vivent');
+   assert.equal(f('','Fumel',undefined),'Fumel','sans Structure : commune de la personne');
+   assert.equal(f('Fumel','Agen',{nom:'Fumel'}),'Fumel');
+   assert.equal(f('Inconnue','Nulle',undefined),undefined);}
   // 30/12 : « Créneau libre suivant » — strictement après le créneau affiché, puis la journée d'après, puis rien.
   {const s1=ctx.prochainCreneauLibre('Marmande',hist,perms,now,{date:'2026-11-06',heure:'14:30'});
    assert(s1&&s1.date+' '+s1.heure>'2026-11-06 14:30','suivant : après le créneau affiché');

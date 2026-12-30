@@ -4982,6 +4982,14 @@ function printMonthlyReport(html,title){
    journées ouvertes non archivées à partir d'aujourd'hui, créneaux pris, bloqués, pause et demi-journées exclus, place libérée
    le jour même non réattribuable). Aujourd'hui : seulement les heures encore à venir (heure de Paris). Lecture seule.
    Renvoie {date, heure, commune} ou null (aucune journée ouverte à venir avec une heure libre). */
+/* CMS (lieu de permanence) proposé depuis une orientation. La colonne « Structure » prime : la commune de la personne ne sert
+   qu'à défaut (30/12 : « Agen » prenait Agen Montanou, premier de la liste, alors que la Structure désignait Louis Vivent). */
+function secteurDOrientation(o,cmsMatch,secteurs,norm){
+  var exact=function(k){return k?secteurs.find(function(s){return norm(s)===k;}):undefined;};
+  var proche=function(k){return k?secteurs.find(function(s){var sn=norm(s);return sn&&(k.indexOf(sn)!==-1||sn.indexOf(k)!==-1);}):undefined;};
+  var structure=norm(o.commune||''),adresse=cmsMatch?norm(cmsMatch.nom):'',benef=norm(o.communeBenef||'');
+  return exact(structure)||exact(adresse)||proche(adresse)||proche(structure)||exact(benef)||proche(benef);
+}
 function prochainCreneauLibre(commune,history,permanences,now,apres){
   if(!String(commune||'').trim())return null;
   now=now||new Date();
@@ -8349,17 +8357,7 @@ function renderOrientations(){
         var cn=normO(c.nom);
         return cmsKey&&(cn===cmsKey||cmsKey.indexOf(cn)!==-1||cn.indexOf(cmsKey)!==-1);
       })||S.cmsList.find(function(c){return cmsNomDansTexte(c.nom,o.commune);});
-      /* find secteur : chercher dans secteurs par nom (correspondance avec commune bénéf ou commune affichée) */
-      var secteurKeys=[normO(o.commune),normO(o.communeBenef||'')];
-      var sectMatch=S.secteurs.find(function(s){
-        var sn=normO(s);
-        return secteurKeys.some(function(k){return k&&(sn===k||k.indexOf(sn)!==-1||sn.indexOf(k)!==-1);});
-      });
-      /* si pas trouvé par commune bénéf, essayer via nom du CMS trouvé */
-      if(!sectMatch&&cmsMatch){
-        var cmsnorm=normO(cmsMatch.nom);
-        sectMatch=S.secteurs.find(function(s){var sn=normO(s);return sn.indexOf(cmsnorm)!==-1||cmsnorm.indexOf(sn)!==-1;});
-      }
+      var sectMatch=secteurDOrientation(o,cmsMatch,S.secteurs,normO);
       S.civilite=o.civilite||'';
       S.prenom=o.prenom||'';
       S.nom=o.nom||'';
