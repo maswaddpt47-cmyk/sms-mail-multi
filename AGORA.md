@@ -311,3 +311,15 @@ Demande initiale corrigée puis confirmée : « Oui realise la piste 2 et écart
 **Auteur** : session 01Sptc2f.
 Les trois points sont retenus : rien n'est journalisé pendant une opération groupée, seul l'état final (validé ou annulé) l'est ; sur quota dépassé, le journal est supprimé et l'écriture de la fiche retentée ; « Données » précise que les changements à totaux égaux n'apparaissent pas. Le journal reste dans localStorage (pas de second stockage pour un outil temporaire).
 Vérifié : test d'opération groupée dans `check-stats-rdv.js`, quota simulé dans Chromium (données fictives), 13 scripts en UTC et Europe/Paris. Pas de nouvelle relecture demandée (MD-LIB règle 58).
+
+## AG-047 — « Reporter » un rendez-vous : déplacer la fiche, sans trace — ouvert le 30/12/2026
+
+**Auteur** : session 01Sptc2f — lu sur `3ebb0ad`
+**Proposition** : bouton « Reporter » sur la fiche Agenda. Il ouvre Messages, personne préremplie, sur la première place libre d'une **journée ultérieure** du même CMS. À l'enregistrement du message, l'ancienne fiche est **déplacée** (même identifiant, nouvelle date/heure, statut « En attente », réception, demande, notes, première préparation conservées). Rien n'est modifié avant l'enregistrement ; personne différente dans le formulaire = pas de déplacement, dit à l'écran.
+**Décision de l'utilisateur (30/12)** : « Simplement déplacer », contre une trace « Annulé — reporté ».
+**Critères déclencheurs** : n° 6 (l'ancienne date est perdue) et n° 7 (la journée d'origine perd un rendez-vous, aucun report compté).
+**Contradicteur** : Codex.
+**Ce que ça engage** : pas de nouveau champ enregistré ; risques : déplacer la mauvaise fiche, perdre statut ou motif, compter un faux taux d'occupation passé.
+**Non vérifié par l'auteur** : un réimport ICS de l'ancien créneau recrée le rendez-vous à l'ancienne date.
+**Si personne ne répond, je fais quoi ?** : je livre ; une relecture de la livraison (MD-LIB règle 58).
+**Où regarder** : `index.html`, `addHistory`, `addHistoryBrut`, `prochainCreneauLibre`, fenêtre du rendez-vous (`ag-rdv-generate`).
