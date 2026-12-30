@@ -8664,7 +8664,7 @@ function renderModal(){
     box.appendChild(el('div',{style:"font-size:11px;font-weight:700;color:var(--c-muted);letter-spacing:.04em;"},'GITHUB'));
     var pidSauvegarde=S.activeProfile;
     box.appendChild(ghBlocSauvegarde(pidSauvegarde));
-    var sauvegarderBtn=dataBtn(ghEtatSauvegarde(pidSauvegarde).erreur?'↻ Réessayer la sauvegarde GitHub':'☁️ Sauvegarder sur GitHub','oklch(0.2 0.02 264)','#fff','none',function(){
+    var sauvegarderBtn=dataBtn(ghEtatSauvegarde(pidSauvegarde).erreur?'↻ Réessayer la sauvegarde GitHub':'☁️ Sauvegarder sur GitHub','#0f766e','#fff','none',function(){
       if(S.activeProfile!==pidSauvegarde){showToast('Profil changé : rouvrez Gestion des données avant de sauvegarder.','warn');return;}
       githubPush(false,null,pidSauvegarde);
     });sauvegarderBtn.id='gh-backup-action';box.appendChild(sauvegarderBtn);
