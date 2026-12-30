@@ -679,6 +679,12 @@ console.log('ts ISO avec décalage de Paris OK.');
   // Autre CMS, journée archivée, journée passée ignorées ; aucun créneau → null ; CMS vide → null.
   assert.equal(ctx.prochainCreneauLibre('Fumel',hist,perms,now).date,'2026-11-07');
   assert.equal(ctx.prochainCreneauLibre('Agen',hist,perms,now),null);
+  // 30/12 : « Créneau libre suivant » — strictement après le créneau affiché, puis la journée d'après, puis rien.
+  {const s1=ctx.prochainCreneauLibre('Marmande',hist,perms,now,{date:'2026-11-06',heure:'14:30'});
+   assert(s1&&s1.date+' '+s1.heure>'2026-11-06 14:30','suivant : après le créneau affiché');
+   assert.equal(ctx.prochainCreneauLibre('Marmande',hist,perms,now,{date:'2026-11-06',heure:'23:00'}).date,'2026-11-09','suivant : journée d’après');
+   assert.equal(ctx.prochainCreneauLibre('Marmande',hist,perms,now,{date:'2026-11-09',heure:'23:00'}),null,'suivant : plus rien');
+   assert.equal(ctx.prochainCreneauLibre('Marmande',hist,perms,now,{date:'2026-01-01',heure:''}).heure,'14:30','suivant : date passée, on repart de maintenant');}
   assert.equal(ctx.prochainCreneauLibre('',hist,perms,now),null);
   assert.equal(ctx.prochainCreneauLibre('Marmande',hist,perms.filter(p=>p.exceptDate!=='2026-11-09'&&p.exceptDate!=='2026-11-06'),now),null,'seules une journée passée et une archivée');
   assert.equal(JSON.stringify({hist,perms}),avant,'lecture seule');
