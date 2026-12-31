@@ -25,7 +25,7 @@ async function verifierEtatSauvegarde(){
     _ecrituresGroupees:0,_stockageEnEchec:false,_ghLastAutoPushByProfile:{p1:Date.now()},pkFor:(p,k)=>'ess-'+p+'-'+k,
     ghToken:()=>'jeton-fictif',ghNowFile:p=>'backups/'+p+'/fictif.json',ghHeaders:()=>({}),exportDataForProfile:()=>({history:[]}),sauvegardeFiable:()=>true,
     btoa:s=>Buffer.from(s,'binary').toString('base64'),unescape,encodeURIComponent,GH_REPO:'fictif/fictif',GH_BRANCH:'main',showToast:t=>messages.push(t),renderHeader(){},ghCleanOldBackups(){},
-    document:{getElementById:id=>nodes[id]||null},getProfile:p=>({nom:p})});
+    document:{getElementById:id=>nodes[id]||null},getProfile:p=>({nom:p}),PROFILES:[{id:'p1',nom:'Un'},{id:'p2',nom:'Deux'}]});
   vm.runInContext(section('function ghMessageErreur(','/* dossier de backup cloisonné')+section('function maybeAutoBackupProfile(','/* pousse un fichier daté')+section('var _couvert={};','/* restaure le backup le plus récent'),c);
   const pause=async()=>{for(let i=0;i<8;i++)await Promise.resolve();};
   nodes['gh-backup-status']={getAttribute:()=> 'p1'};for(const k of ['gh-backup-last','gh-backup-state','gh-backup-action'])nodes[k]={textContent:''};
@@ -37,6 +37,8 @@ async function verifierEtatSauvegarde(){
   c.githubPush(true,null,'p1');await pause();fins.shift()(200);await pause();assert.equal(c.ghEtatSauvegarde('p1').erreur,'');assert.match(c.ghDerniereSauvegarde('p1'),/Dernière sauvegarde GitHub réussie/);
   c.el=(tag,attrs,texte)=>({tag,attrs:attrs||{},texte,enfants:[],appendChild(x){this.enfants.push(x);return x;}});
   const bloc=c.ghBlocSauvegarde('p1');assert.equal(bloc.attrs['data-profile'],'p1');assert.equal(bloc.enfants[1].attrs.id,'gh-backup-last');assert.match(bloc.enfants[1].texte,/Dernière sauvegarde GitHub réussie/);assert.equal(bloc.enfants[2].attrs.role,'status');
+  // 31/12 : récapitulatif de tous les conum, une ligne chacun, date ou « aucune depuis ce navigateur »
+  const recap=c.ghRecapSauvegardes().split('\n');assert.match(recap[0],/^Un : \d\d\/\d\d\/\d{4}/);assert.equal(recap[1],'Deux : aucune depuis ce navigateur');
   assert.deepEqual([...valeurs.keys()].sort(),['ess-p1-gh-last-backup','ess-p1-since-export'],'aucune clé ni donnée nouvelle');
   // Le panneau ne reçoit jamais l'état d'un autre profil ; les réponses tardives ne masquent pas un essai plus récent.
   nodes['gh-backup-status']={getAttribute:()=> 'p1'};for(const k of ['gh-backup-last','gh-backup-state','gh-backup-action'])nodes[k]={textContent:''};

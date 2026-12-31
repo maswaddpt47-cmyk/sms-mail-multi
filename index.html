@@ -1487,6 +1487,13 @@ function ghDerniereSauvegarde(pid){
   var brut=localStorage.getItem(pkFor(pid,'gh-last-backup')),d=brut?new Date(brut):null;
   return d&&!isNaN(d.getTime())?'Dernière sauvegarde GitHub réussie : '+d.toLocaleString('fr-FR',{timeZone:'Europe/Paris'}):'Aucune sauvegarde GitHub réussie enregistrée ici.';
 }
+/* 31/12 (demande de l'utilisateur) : dernière réussite de chaque conum, telle que ce navigateur la connaît */
+function ghRecapSauvegardes(){
+  return PROFILES.map(function(p){
+    var brut=localStorage.getItem(pkFor(p.id,'gh-last-backup')),d=brut?new Date(brut):null;
+    return p.nom+' : '+(d&&!isNaN(d.getTime())?d.toLocaleString('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'aucune depuis ce navigateur')+(ghEtatSauvegarde(p.id).erreur?' — dernier essai en échec':'');
+  }).join('\n');
+}
 function ghSauvegardeTexte(pid){
   var e=ghEtatSauvegarde(pid),messages=[];
   if(Object.keys(e.envois).length)messages.push('Sauvegarde GitHub en cours…');
@@ -1498,6 +1505,7 @@ function ghSauvegardeTexte(pid){
 function ghActualiserSauvegarde(pid){
   if(typeof document==='undefined'||typeof document.getElementById!=='function')return;
   var zone=document.getElementById('gh-backup-status');
+  var recap=document.getElementById('gh-backup-recap');if(recap)recap.textContent=ghRecapSauvegardes();
   if(!zone||zone.getAttribute('data-profile')!==pid||S.activeProfile!==pid)return;
   document.getElementById('gh-backup-last').textContent=ghDerniereSauvegarde(pid);
   document.getElementById('gh-backup-state').textContent=ghSauvegardeTexte(pid);
@@ -1545,7 +1553,9 @@ function ghBlocSauvegarde(pid){
   zone.appendChild(el('strong',{},'Sauvegardes GitHub · '+(pf?pf.nom:pid)));
   zone.appendChild(el('p',{id:'gh-backup-last',style:'margin:6px 0;'},ghDerniereSauvegarde(pid)));
   zone.appendChild(el('p',{id:'gh-backup-state',role:'status','aria-live':'polite',style:'margin:6px 0;'},ghSauvegardeTexte(pid)));
-  zone.appendChild(el('p',{style:'margin:6px 0 0;color:var(--c-muted);'},'Ce profil, depuis ce navigateur. La date indique le dernier envoi réussi ; les modifications suivantes peuvent encore attendre leur envoi.'));
+  zone.appendChild(el('strong',{style:'display:block;margin-top:10px;border-top:1px solid var(--c-border);padding-top:8px;'},'Tous les conum'));
+  zone.appendChild(el('p',{id:'gh-backup-recap',style:'margin:4px 0;white-space:pre-line;'},ghRecapSauvegardes()));
+  zone.appendChild(el('p',{style:'margin:6px 0 0;color:var(--c-muted);'},'Depuis ce navigateur seulement. La date indique le dernier envoi réussi ; les modifications suivantes peuvent encore attendre leur envoi.'));
   return zone;
 }
 
